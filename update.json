@@ -1,9 +1,9 @@
 {
   "version": "1.0.0",
   "url": "https://github.com/Ypchng/hextech-master/releases/download/v1.0.0/HextechMaster.exe",
-  "sha256": "",
-  "size": 0,
-  "notes": "首个开源版本：自动更新检查、对局内可折叠流派侧边栏、特殊联动高燃台词、开箱自检引导。",
-  "published_at": "2026-12-17T00:00:00Z",
+  "sha256": "58eec8997ca7bec0dca20c98a8bfe1eebe293550d9b2e4b0bef3a0e22d5a0820",
+  "size": 66635484,
+  "notes": "ci: 打包脚本与发版工作流强制 UTF-8，修复英文 runner 控制台编码错误",
+  "published_at": "2026-12-16T18:59:26Z",
   "html_url": "https://github.com/Ypchng/hextech-master/releases/tag/v1.0.0"
 }
