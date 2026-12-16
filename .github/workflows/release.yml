@@ -61,6 +61,7 @@ jobs:
             --tag "${GITHUB_REF_NAME}" \
             --out update.json
           cp update.json release/update.json
+          git log -1 --pretty=%B > release/notes.md
           ls -la release
 
       - name: Publish GitHub Release
@@ -71,7 +72,7 @@ jobs:
           gh release create "${GITHUB_REF_NAME}" \
             "release/HextechMaster.exe" "release/update.json" \
             --title "海克斯大乱斗助手 ${GITHUB_REF_NAME}" \
-            --generate-notes
+            --notes-file release/notes.md
 
       - name: Commit update.json mirror to main
         shell: bash

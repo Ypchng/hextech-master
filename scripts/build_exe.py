@@ -14,7 +14,6 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-ZHCONV_DICT = ROOT / ".venv" / "Lib" / "site-packages" / "zhconv" / "zhcdict.json"
 NAME = "海克斯大乱斗助手"
 DIST = ROOT / "dist"
 BUILD = ROOT / "build"
@@ -23,6 +22,25 @@ EXE = DIST / f"{NAME}.exe"
 
 def _add(src: Path) -> list[str]:
     return ["--add-data", f"{src};{src.relative_to(ROOT).as_posix()}"]
+
+
+def _zhconv_dict() -> Path | None:
+    """定位 zhconv 的繁简词典 zhcdict.json（本地 venv / CI 全局 site-packages 均可）。"""
+    cands: list[Path] = []
+    try:
+        import zhconv as _zh
+
+        cands.append(Path(_zh.__file__).resolve().parent / "zhcdict.json")
+    except Exception:
+        pass
+    cands += [
+        ROOT / ".venv" / "Lib" / "site-packages" / "zhconv" / "zhcdict.json",
+        Path(sys.prefix) / "Lib" / "site-packages" / "zhconv" / "zhcdict.json",
+    ]
+    for c in cands:
+        if c.exists():
+            return c
+    return None
 
 
 def build() -> int:
@@ -58,9 +76,13 @@ def build() -> int:
         "--collect-all", "winrt",
         "--collect-all", "winocr",
         "--collect-all", "zhconv",
-        # zhconv 的繁简词典 zhcdict.json 是包内数据文件，显式打入防止冻结环境缺数据退回繁体
-        "--add-data", f"{ZHCONV_DICT};zhconv",
     ]
+    # zhconv 的繁简词典 zhcdict.json 是包内数据文件，显式打入防止冻结环境缺数据退回繁体
+    zh_dict = _zhconv_dict()
+    if zh_dict is not None:
+        args += ["--add-data", f"{zh_dict};zhconv"]
+    else:
+        print("警告：未找到 zhconv/zhcdict.json，冻结后由内置 t2s_fallback.py 兜底繁简转换")
     for src in dirs:
         rel = src.relative_to(ROOT).as_posix()
         if src.is_dir():
