@@ -1,9 +1,9 @@
 {
-  "version": "1.0.0",
-  "url": "https://github.com/Ypchng/hextech-master/releases/download/v1.0.0/HextechMaster.exe",
-  "sha256": "58eec8997ca7bec0dca20c98a8bfe1eebe293550d9b2e4b0bef3a0e22d5a0820",
-  "size": 66635484,
-  "notes": "ci: 打包脚本与发版工作流强制 UTF-8，修复英文 runner 控制台编码错误",
-  "published_at": "2026-12-16T18:59:26Z",
-  "html_url": "https://github.com/Ypchng/hextech-master/releases/tag/v1.0.0"
+  "version": "1.1.0",
+  "url": "https://github.com/Ypchng/hextech-master/releases/download/v1.1.0/HextechMaster.exe",
+  "sha256": "3ae0aa35b55ed3ea5a180e25c92f7b89a4a0b845870999527ff55beea774de58",
+  "size": 66650623,
+  "notes": "feat: v1.1.0 已选海克斯识别更准可手动移除，出装与海克斯搭配更灵活\n\n- 修复三选一「已选海克斯」误判：只认 3 个固定卡位，没认出的卡位不再算到旁边卡上；卡面渐隐不重复记录、过期点击不跨轮、点卡下方/重随按钮不误触\n- 新增手动纠正：「对局实时」页每个已选海克斯都能点「移除」，只影响推荐\n- 出装更灵活：按已出装备动态排序流派、标出已出核心、next 跟着变（缺的核心 → 后续 → 可选件 → 鞋），并加入可选件与「下一件/后续」标签\n- 海克斯搭配更灵活：按英雄/流派/已出装备/已选海克斯综合打分，优先能凑特殊联动的（如卡莎台风 → 物法皆修·双倍双修），给出推荐思路与敌方偏物理/法系应对\n- 界面：修复部分符号显示成方框；推荐区新增思路行、已选可移除按钮\n- README 改为面向玩家的通俗版并加入界面截图（docs/screenshots）",
+  "published_at": "2026-12-16T19:55:17Z",
+  "html_url": "https://github.com/Ypchng/hextech-master/releases/tag/v1.1.0"
 }
