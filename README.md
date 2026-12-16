@@ -155,6 +155,7 @@ git tag v1.1.0 && git push origin v1.1.0
 
 **版本与依赖**
 - 版本号单一来源：`aramhelper/__init__.py` 的 `__version__`；Release 工作流会校验 tag（去掉 `v`）与之一致。
+- **发版提交信息会写成客户端「更新内容」**（`update.json` 的 `notes`），请用玩家看得懂的话，例如 `feat: v1.1.0 新增×××、修复×××`。
 - `requirements.txt` 运行依赖、`requirements-dev.txt` 测试/打包依赖；`.github/workflows/ci.yml` 在 push/PR 时跑测试，`release.yml` 在推 `v*` tag 时发版。
 - 本地离线生成清单：`python scripts/make_update_manifest.py --exe release/HextechMaster.exe --tag v1.1.0 --out update.json`。
 
