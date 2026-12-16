@@ -1,0 +1,1158 @@
+{
+ "updated": "2026-12-16",
+ "source": "按海克斯描述关键词 + AramMeta cats 自动归纳，再人工校正易误判条目",
+ "tags": [
+  {
+   "key": "atkspd",
+   "name": "攻速",
+   "desc": "提升攻速，或根据跑速/物攻获得攻速"
+  },
+  {
+   "key": "crit",
+   "name": "暴击",
+   "desc": "暴击率/暴击伤害，或让技能、治疗、持续伤害可以暴击"
+  },
+  {
+   "key": "physical",
+   "name": "物理输出",
+   "desc": "攻击力、物理伤害、护甲穿透、物理致命"
+  },
+  {
+   "key": "magic",
+   "name": "法术输出",
+   "desc": "法术强度、魔法伤害、法术穿透、法术致命"
+  },
+  {
+   "key": "haste",
+   "name": "技能急速",
+   "desc": "技能急速/冷却缩减、技能重置、大招加速、道具加速"
+  },
+  {
+   "key": "tank",
+   "name": "生命/防御",
+   "desc": "最大生命、双抗、体型、减伤/无敌、护盾等生存属性"
+  },
+  {
+   "key": "heal",
+   "name": "治疗/护盾",
+   "desc": "治疗、护盾、生命回复、吸血等回复与护盾效果"
+  },
+  {
+   "key": "ms",
+   "name": "移速",
+   "desc": "跑速加成或围绕移速触发收益"
+  },
+  {
+   "key": "onhit",
+   "name": "普攻/射程",
+   "desc": "普攻特效、命中效果、攻击距离、狙击/瞄准镜"
+  },
+  {
+   "key": "skill",
+   "name": "技能/触发",
+   "desc": "围绕技能施放/命中/持续期间、自动触发效果、召唤物"
+  },
+  {
+   "key": "ult",
+   "name": "大招",
+   "desc": "施放大招触发、大招加速/重置/刷新（含禁用大招）"
+  },
+  {
+   "key": "summoner",
+   "name": "召唤/符文",
+   "desc": "获得或强化召唤师技能（雪球/闪现等）、关键符文"
+  },
+  {
+   "key": "econ",
+   "name": "经济/装备",
+   "desc": "金币、装备升级、传说道具、铁砧等资源"
+  },
+  {
+   "key": "quest",
+   "name": "任务/成长",
+   "desc": "任务奖励、永久叠层/永久成长"
+  },
+  {
+   "key": "pen",
+   "name": "真伤/穿透",
+   "desc": "真实伤害、百分比/已损失生命伤害、处决、穿透、削防"
+  },
+  {
+   "key": "cc",
+   "name": "控制",
+   "desc": "缓速、击飞、禁锢、嘲讽、恐惧、束缚、眩晕、魅惑、击退、变形"
+  },
+  {
+   "key": "random",
+   "name": "随机/质变",
+   "desc": "随机海克斯/铁砧/质变/龙魂/潘多拉"
+  }
+ ],
+ "by_augment": {
+  "1001": [
+   "tank",
+   "quest"
+  ],
+  "1002": [
+   "haste",
+   "econ"
+  ],
+  "1004": [
+   "haste",
+   "tank",
+   "heal",
+   "skill",
+   "ult"
+  ],
+  "1005": [
+   "tank",
+   "heal",
+   "ms"
+  ],
+  "1006": [
+   "summoner"
+  ],
+  "1007": [
+   "physical"
+  ],
+  "1011": [
+   "tank",
+   "skill",
+   "ult"
+  ],
+  "1013": [
+   "tank"
+  ],
+  "1015": [
+   "magic",
+   "heal"
+  ],
+  "1018": [
+   "tank",
+   "heal",
+   "cc"
+  ],
+  "1019": [
+   "haste",
+   "summoner"
+  ],
+  "1020": [
+   "tank",
+   "heal"
+  ],
+  "1022": [
+   "atkspd"
+  ],
+  "1025": [
+   "pen"
+  ],
+  "1026": [
+   "ms"
+  ],
+  "1027": [
+   "summoner"
+  ],
+  "1028": [
+   "pen"
+  ],
+  "1029": [
+   "onhit",
+   "skill"
+  ],
+  "1030": [
+   "magic",
+   "haste"
+  ],
+  "1034": [
+   "tank",
+   "heal"
+  ],
+  "1036": [
+   "onhit"
+  ],
+  "1037": [
+   "tank",
+   "heal"
+  ],
+  "1038": [
+   "summoner"
+  ],
+  "1041": [
+   "tank"
+  ],
+  "1044": [
+   "ms",
+   "cc"
+  ],
+  "1045": [
+   "magic",
+   "haste"
+  ],
+  "1046": [
+   "onhit",
+   "random"
+  ],
+  "1047": [
+   "crit"
+  ],
+  "1048": [
+   "crit"
+  ],
+  "1051": [
+   "physical",
+   "magic",
+   "onhit"
+  ],
+  "1053": [
+   "haste",
+   "tank",
+   "ms"
+  ],
+  "1054": [
+   "physical",
+   "magic",
+   "onhit"
+  ],
+  "1056": [
+   "magic",
+   "tank"
+  ],
+  "1057": [
+   "tank",
+   "heal",
+   "random"
+  ],
+  "1058": [
+   "haste",
+   "onhit"
+  ],
+  "1060": [
+   "tank",
+   "heal"
+  ],
+  "1061": [
+   "skill"
+  ],
+  "1062": [
+   "random"
+  ],
+  "1063": [
+   "tank",
+   "summoner"
+  ],
+  "1067": [
+   "tank",
+   "heal",
+   "skill"
+  ],
+  "1068": [
+   "haste"
+  ],
+  "1071": [
+   "onhit"
+  ],
+  "1072": [
+   "magic",
+   "onhit"
+  ],
+  "1073": [
+   "ms",
+   "summoner"
+  ],
+  "1074": [
+   "tank",
+   "onhit"
+  ],
+  "1076": [
+   "tank",
+   "heal",
+   "cc"
+  ],
+  "1077": [
+   "crit",
+   "heal"
+  ],
+  "1079": [
+   "summoner"
+  ],
+  "1080": [
+   "crit"
+  ],
+  "1081": [
+   "atkspd",
+   "ms",
+   "onhit"
+  ],
+  "1084": [
+   "physical",
+   "magic",
+   "pen"
+  ],
+  "1087": [
+   "physical",
+   "onhit"
+  ],
+  "1088": [
+   "haste",
+   "skill",
+   "ult"
+  ],
+  "1092": [
+   "crit",
+   "skill"
+  ],
+  "1095": [
+   "tank",
+   "heal"
+  ],
+  "1097": [
+   "magic"
+  ],
+  "1098": [
+   "haste",
+   "ms"
+  ],
+  "1103": [
+   "haste"
+  ],
+  "1104": [
+   "tank",
+   "skill"
+  ],
+  "1105": [
+   "ms"
+  ],
+  "1112": [
+   "haste",
+   "ult"
+  ],
+  "1113": [
+   "physical",
+   "magic",
+   "haste",
+   "onhit",
+   "ult"
+  ],
+  "1115": [
+   "onhit"
+  ],
+  "1116": [
+   "summoner"
+  ],
+  "1118": [
+   "crit",
+   "tank",
+   "heal"
+  ],
+  "1129": [
+   "physical",
+   "magic",
+   "onhit"
+  ],
+  "1133": [
+   "magic",
+   "tank",
+   "skill",
+   "pen"
+  ],
+  "1134": [
+   "atkspd",
+   "physical",
+   "tank",
+   "heal",
+   "ms"
+  ],
+  "1136": [
+   "physical",
+   "magic",
+   "cc"
+  ],
+  "1138": [
+   "heal"
+  ],
+  "1141": [
+   "tank",
+   "heal"
+  ],
+  "1149": [
+   "summoner"
+  ],
+  "1150": [
+   "haste"
+  ],
+  "1151": [
+   "haste"
+  ],
+  "1152": [
+   "quest"
+  ],
+  "1154": [
+   "quest"
+  ],
+  "1156": [
+   "magic",
+   "quest"
+  ],
+  "1170": [
+   "onhit"
+  ],
+  "1180": [
+   "magic",
+   "tank",
+   "heal"
+  ],
+  "1181": [
+   "physical",
+   "tank",
+   "onhit"
+  ],
+  "1187": [
+   "summoner",
+   "cc"
+  ],
+  "1194": [
+   "ult",
+   "cc"
+  ],
+  "1195": [
+   "tank",
+   "ms"
+  ],
+  "1204": [
+   "quest"
+  ],
+  "1205": [
+   "physical",
+   "magic"
+  ],
+  "1206": [
+   "physical",
+   "magic"
+  ],
+  "1211": [
+   "skill",
+   "ult"
+  ],
+  "1214": [
+   "haste",
+   "ult"
+  ],
+  "1225": [
+   "atkspd",
+   "physical",
+   "onhit"
+  ],
+  "1237": [
+   "random"
+  ],
+  "1238": [
+   "random"
+  ],
+  "1243": [
+   "random"
+  ],
+  "1301": [
+   "tank",
+   "skill"
+  ],
+  "1305": [
+   "ms",
+   "cc"
+  ],
+  "1308": [
+   "magic",
+   "ms",
+   "skill"
+  ],
+  "1310": [
+   "magic",
+   "summoner",
+   "pen",
+   "cc"
+  ],
+  "1311": [
+   "physical",
+   "magic",
+   "tank",
+   "heal"
+  ],
+  "1314": [
+   "haste",
+   "tank",
+   "heal"
+  ],
+  "1315": [
+   "tank",
+   "heal",
+   "summoner"
+  ],
+  "1318": [
+   "magic",
+   "haste",
+   "ms",
+   "econ"
+  ],
+  "1319": [
+   "econ"
+  ],
+  "1320": [
+   "econ",
+   "pen"
+  ],
+  "1322": [
+   "atkspd",
+   "ms"
+  ],
+  "1323": [
+   "magic",
+   "cc"
+  ],
+  "1324": [
+   "tank",
+   "heal"
+  ],
+  "1325": [
+   "tank",
+   "pen"
+  ],
+  "1326": [
+   "ms"
+  ],
+  "1328": [
+   "atkspd",
+   "crit",
+   "physical",
+   "onhit"
+  ],
+  "1329": [
+   "haste",
+   "skill",
+   "summoner",
+   "cc"
+  ],
+  "1331": [
+   "tank",
+   "heal",
+   "summoner"
+  ],
+  "1332": [
+   "magic",
+   "heal",
+   "ms",
+   "skill"
+  ],
+  "1333": [
+   "tank",
+   "heal",
+   "ms"
+  ],
+  "1335": [
+   "magic",
+   "ms",
+   "onhit",
+   "skill",
+   "econ"
+  ],
+  "1336": [
+   "crit",
+   "physical",
+   "econ"
+  ],
+  "1337": [
+   "econ",
+   "random"
+  ],
+  "1344": [
+   "tank",
+   "heal",
+   "ms",
+   "skill",
+   "ult"
+  ],
+  "1347": [
+   "skill",
+   "summoner"
+  ],
+  "1348": [
+   "magic",
+   "haste",
+   "summoner"
+  ],
+  "1349": [
+   "haste",
+   "skill",
+   "ult"
+  ],
+  "1353": [
+   "tank",
+   "quest"
+  ],
+  "1358": [
+   "haste",
+   "summoner",
+   "pen"
+  ],
+  "1361": [
+   "econ",
+   "quest"
+  ],
+  "1373": [
+   "haste",
+   "tank",
+   "ms",
+   "quest"
+  ],
+  "1375": [
+   "tank"
+  ],
+  "1379": [
+   "atkspd",
+   "physical",
+   "heal",
+   "onhit",
+   "econ"
+  ],
+  "1384": [
+   "econ"
+  ],
+  "1386": [
+   "onhit",
+   "summoner"
+  ],
+  "1388": [
+   "haste"
+  ],
+  "1389": [
+   "skill"
+  ],
+  "1390": [
+   "magic",
+   "quest"
+  ],
+  "1392": [
+   "haste",
+   "tank",
+   "summoner"
+  ],
+  "1401": [
+   "tank",
+   "summoner",
+   "cc"
+  ],
+  "1402": [
+   "econ",
+   "random"
+  ],
+  "1403": [
+   "econ",
+   "random"
+  ],
+  "1404": [
+   "econ",
+   "random"
+  ],
+  "1413": [
+   "haste",
+   "tank",
+   "skill",
+   "ult",
+   "cc"
+  ],
+  "1415": [
+   "crit",
+   "physical",
+   "magic",
+   "skill"
+  ],
+  "1416": [
+   "onhit",
+   "cc"
+  ],
+  "1420": [
+   "tank",
+   "heal",
+   "ms"
+  ],
+  "1421": [
+   "skill",
+   "ult",
+   "cc"
+  ],
+  "1996": [
+   "tank",
+   "heal",
+   "econ"
+  ],
+  "2004": [
+   "magic",
+   "tank",
+   "heal",
+   "pen"
+  ],
+  "2005": [
+   "skill"
+  ],
+  "2009": [
+   "atkspd",
+   "crit"
+  ],
+  "2010": [
+   "crit",
+   "physical",
+   "onhit"
+  ],
+  "2016": [
+   "crit",
+   "magic",
+   "onhit"
+  ],
+  "2018": [
+   "atkspd",
+   "haste"
+  ],
+  "2026": [
+   "tank",
+   "ms"
+  ],
+  "2032": [
+   "skill"
+  ],
+  "2043": [
+   "tank",
+   "heal"
+  ],
+  "2054": [
+   "skill"
+  ],
+  "2055": [
+   "skill",
+   "quest"
+  ],
+  "2062": [
+   "skill"
+  ],
+  "2064": [
+   "skill"
+  ],
+  "2065": [
+   "skill",
+   "cc"
+  ],
+  "2072": [
+   "physical",
+   "magic",
+   "skill"
+  ],
+  "2073": [
+   "heal",
+   "skill"
+  ],
+  "2076": [
+   "tank",
+   "skill"
+  ],
+  "2077": [
+   "tank",
+   "heal",
+   "skill",
+   "cc"
+  ],
+  "2078": [
+   "skill",
+   "cc"
+  ],
+  "2083": [
+   "crit",
+   "physical",
+   "magic",
+   "quest",
+   "pen"
+  ],
+  "2087": [
+   "haste",
+   "skill"
+  ],
+  "2088": [
+   "magic",
+   "haste",
+   "summoner"
+  ],
+  "2091": [
+   "physical",
+   "tank",
+   "heal",
+   "skill"
+  ],
+  "2096": [
+   "atkspd",
+   "physical",
+   "onhit",
+   "skill"
+  ],
+  "2098": [
+   "tank",
+   "heal",
+   "ms",
+   "onhit",
+   "pen"
+  ],
+  "2099": [
+   "haste",
+   "ms"
+  ],
+  "2100": [
+   "haste",
+   "skill",
+   "quest"
+  ],
+  "2102": [
+   "tank",
+   "quest"
+  ],
+  "2103": [
+   "magic",
+   "onhit",
+   "quest"
+  ],
+  "2104": [
+   "tank",
+   "heal"
+  ],
+  "2107": [
+   "onhit",
+   "skill",
+   "quest"
+  ],
+  "2111": [
+   "physical",
+   "onhit",
+   "skill"
+  ],
+  "2115": [
+   "onhit",
+   "cc"
+  ],
+  "2116": [
+   "skill",
+   "quest"
+  ],
+  "2119": [
+   "onhit",
+   "skill"
+  ],
+  "2123": [
+   "haste",
+   "skill"
+  ],
+  "2125": [
+   "ms",
+   "skill"
+  ],
+  "2127": [
+   "econ"
+  ],
+  "2129": [
+   "skill"
+  ],
+  "2131": [
+   "tank",
+   "heal"
+  ],
+  "2132": [
+   "heal"
+  ],
+  "2133": [
+   "atkspd",
+   "physical",
+   "magic",
+   "tank",
+   "heal",
+   "onhit",
+   "skill"
+  ],
+  "2134": [
+   "haste",
+   "ms",
+   "summoner"
+  ],
+  "2135": [
+   "physical",
+   "ms",
+   "onhit",
+   "skill",
+   "pen"
+  ],
+  "2136": [
+   "skill"
+  ],
+  "2138": [
+   "tank",
+   "skill"
+  ],
+  "2139": [
+   "cc"
+  ],
+  "2140": [
+   "magic",
+   "heal",
+   "onhit",
+   "skill",
+   "econ"
+  ],
+  "2141": [
+   "econ",
+   "quest"
+  ],
+  "2143": [
+   "magic",
+   "haste",
+   "tank",
+   "heal",
+   "econ",
+   "pen"
+  ],
+  "2144": [
+   "tank",
+   "heal",
+   "skill",
+   "pen"
+  ],
+  "2157": [
+   "heal",
+   "econ"
+  ],
+  "3004": [
+   "physical",
+   "magic",
+   "summoner"
+  ],
+  "3016": [
+   "onhit",
+   "quest",
+   "pen"
+  ],
+  "3018": [
+   "atkspd",
+   "crit",
+   "physical"
+  ],
+  "3025": [
+   "tank",
+   "heal",
+   "ms"
+  ],
+  "3036": [
+   "magic",
+   "skill"
+  ],
+  "3039": [
+   "tank",
+   "heal",
+   "cc"
+  ],
+  "3048": [
+   "physical",
+   "onhit",
+   "skill",
+   "quest"
+  ],
+  "3049": [
+   "physical",
+   "onhit",
+   "skill"
+  ],
+  "3051": [
+   "magic",
+   "tank",
+   "heal"
+  ],
+  "3052": [
+   "physical",
+   "onhit"
+  ],
+  "3053": [
+   "tank",
+   "skill",
+   "quest",
+   "cc"
+  ],
+  "3055": [
+   "magic",
+   "haste",
+   "ult"
+  ],
+  "3058": [
+   "atkspd",
+   "physical",
+   "magic",
+   "onhit"
+  ],
+  "3059": [
+   "magic",
+   "econ"
+  ],
+  "3060": [
+   "magic",
+   "haste",
+   "skill"
+  ],
+  "3063": [
+   "physical",
+   "tank"
+  ],
+  "3071": [
+   "magic",
+   "summoner",
+   "cc"
+  ],
+  "3075": [
+   "skill",
+   "cc"
+  ],
+  "3078": [
+   "atkspd",
+   "magic",
+   "ms",
+   "onhit",
+   "skill"
+  ],
+  "3079": [
+   "magic",
+   "summoner"
+  ],
+  "3081": [
+   "econ"
+  ],
+  "3085": [
+   "atkspd",
+   "skill"
+  ],
+  "3086": [
+   "physical",
+   "magic",
+   "onhit",
+   "skill",
+   "cc"
+  ],
+  "3088": [
+   "magic",
+   "haste",
+   "onhit",
+   "skill"
+  ],
+  "3094": [
+   "magic"
+  ],
+  "3116": [
+   "magic",
+   "tank",
+   "heal",
+   "onhit",
+   "quest",
+   "pen"
+  ],
+  "3118": [
+   "magic",
+   "haste",
+   "ult"
+  ],
+  "3121": [
+   "magic",
+   "heal"
+  ],
+  "3123": [
+   "crit",
+   "skill"
+  ],
+  "3129": [
+   "physical",
+   "magic",
+   "haste",
+   "tank",
+   "heal",
+   "onhit",
+   "skill"
+  ],
+  "3131": [
+   "atkspd",
+   "tank",
+   "heal"
+  ],
+  "3132": [
+   "atkspd",
+   "physical",
+   "magic",
+   "ms",
+   "quest"
+  ],
+  "3134": [
+   "atkspd",
+   "tank"
+  ],
+  "3149": [
+   "magic",
+   "tank",
+   "heal",
+   "skill",
+   "summoner"
+  ],
+  "3150": [
+   "magic",
+   "tank",
+   "econ"
+  ],
+  "3159": [
+   "skill"
+  ],
+  "3163": [
+   "magic",
+   "tank",
+   "heal"
+  ],
+  "3170": [
+   "magic",
+   "haste",
+   "tank",
+   "heal",
+   "skill"
+  ],
+  "3171": [
+   "magic",
+   "haste",
+   "tank",
+   "heal",
+   "skill"
+  ],
+  "3172": [
+   "magic",
+   "haste",
+   "tank",
+   "heal",
+   "skill"
+  ],
+  "3173": [
+   "magic",
+   "haste",
+   "tank",
+   "heal",
+   "skill"
+  ],
+  "3262": [
+   "magic",
+   "heal",
+   "skill"
+  ],
+  "3263": [
+   "tank"
+  ],
+  "3264": [
+   "tank"
+  ],
+  "3265": [
+   "tank"
+  ],
+  "12317": [
+   "random"
+  ]
+ }
+}

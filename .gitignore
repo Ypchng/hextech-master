@@ -1,0 +1,17 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.spec
+
+# 构建产物（exe 走 GitHub Releases 附件，不入库）
+build/
+dist/
+
+# 本机运行数据与私人配置
+logs/
+config.json
+searched-images/
+*.miora
+.workbuddy/

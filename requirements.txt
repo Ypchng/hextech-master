@@ -1,0 +1,9 @@
+# 运行依赖（Windows 10/11，Python 3.12；winrt-* 由 winocr 自动拉取）
+PySide6-Essentials==6.12.1
+requests==2.34.2
+urllib3==2.8.1
+mss==10.2.0
+pillow==13.0.0
+psutil==7.2.2
+zhconv==1.4.3
+winocr==0.0.15
