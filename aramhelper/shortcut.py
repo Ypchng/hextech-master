@@ -7,8 +7,11 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
+import uuid
 from pathlib import Path
 
 from .paths import ASSETS_DIR, ROOT
@@ -91,7 +94,12 @@ def create_shortcut(lnk_path: Path, args: str, *, target: str | None = None,
     target = target or pythonw_executable()
     workdir = workdir or ROOT
     icon = icon or ICON_PATH
+    lnk_path = Path(lnk_path)
     lnk_path.parent.mkdir(parents=True, exist_ok=True)
+    # WScript.Shell 的 Save() 会按系统 ANSI 代码页处理路径：在非中文系统区域（如英文 Windows）
+    # 直接保存中文文件名会变成 ??? 并失败。先写到系统临时目录里的 ASCII 文件名，再用 Python
+    # 的 Unicode 文件 API 移动/重命名到目标位置（也兼容非中文 Windows 用户名/安装路径）。
+    tmp = Path(tempfile.gettempdir()) / f"aram_shortcut_{os.getpid()}_{uuid.uuid4().hex[:8]}.lnk"
     script = (
         "$ErrorActionPreference='Stop';"
         "$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:AH_LNK);"
@@ -103,7 +111,7 @@ def create_shortcut(lnk_path: Path, args: str, *, target: str | None = None,
         "$s.Save()"
     )
     env_extra = {
-        "AH_LNK": str(lnk_path),
+        "AH_LNK": str(tmp),
         "AH_TARGET": str(target),
         "AH_ARGS": args,
         "AH_CWD": str(workdir),
@@ -111,8 +119,18 @@ def create_shortcut(lnk_path: Path, args: str, *, target: str | None = None,
         "AH_ICON": str(icon) if icon else "",
     }
     rc, out = _run_ps(script, env_extra)
-    if rc == 0 and lnk_path.exists():
-        return True, str(lnk_path)
+    if rc == 0 and tmp.exists():
+        try:
+            if lnk_path.exists():
+                lnk_path.unlink()
+            shutil.move(str(tmp), str(lnk_path))
+            return True, str(lnk_path)
+        except Exception as exc:
+            return False, f"快捷方式已生成但移动到目标位置失败：{exc}"
+    try:
+        tmp.unlink()
+    except Exception:
+        pass
     return False, out or "未知错误"
 
 

@@ -7,6 +7,7 @@ import threading
 import time
 
 import pytest
+from pathlib import Path
 
 from aramhelper import auto as auto_mod
 from aramhelper import shortcut, winapi
@@ -137,9 +138,12 @@ def test_shortcut_folders_resolve():
 
 
 def _read_lnk(lnk) -> str:
+    # WScript.Shell 在非中文系统区域打不开中文路径的 .lnk，先复制成 ASCII 文件名再读
+    ascii_lnk = Path(lnk).with_name("shortcut_for_read.lnk")
+    shutil.copyfile(lnk, ascii_lnk)
     script = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:AH_LNK);"
               "Write-Output ($s.TargetPath + '|' + $s.Arguments + '|' + $s.WorkingDirectory + '|' + $s.IconLocation)")
-    rc, out = shortcut._run_ps(script, {"AH_LNK": str(lnk)})
+    rc, out = shortcut._run_ps(script, {"AH_LNK": str(ascii_lnk)})
     assert rc == 0, out
     return out
 
