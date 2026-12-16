@@ -49,13 +49,27 @@ jobs:
         run: python -m pytest -q
 
       - name: Build single-file exe
-        run: python scripts/build_exe.py --skip-smoke
+        shell: bash
+        env:
+          # 发版产物统一 ASCII 名，避免非中文系统区域（runner 默认 en-US）对中文 exe 名的兼容问题
+          ARAM_BUILD_NAME: HextechMaster
+        run: |
+          set -o pipefail
+          python scripts/build_exe.py --skip-smoke 2>&1 | tee build.log
+
+      - name: Report build failure details
+        if: failure()
+        shell: bash
+        run: |
+          grep -E "ERROR|Error|error|Traceback|FileNotFound|Unable|Exception|No such|not found" build.log | tail -25 | while IFS= read -r line; do
+            echo "::error::${line//$'\r'/}"
+          done
 
       - name: Prepare release assets
         shell: bash
         run: |
           mkdir -p release
-          cp "dist/海克斯大乱斗助手.exe" "release/HextechMaster.exe"
+          cp "dist/HextechMaster.exe" "release/HextechMaster.exe"
           python scripts/make_update_manifest.py \
             --exe "release/HextechMaster.exe" \
             --tag "${GITHUB_REF_NAME}" \

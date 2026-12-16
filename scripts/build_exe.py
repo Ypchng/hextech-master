@@ -14,7 +14,8 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-NAME = "海克斯大乱斗助手"
+# CI / 非中文系统区域可用 ARAM_BUILD_NAME 指定 ASCII 输出名；本地保持中文默认名
+NAME = os.environ.get("ARAM_BUILD_NAME") or "海克斯大乱斗助手"
 DIST = ROOT / "dist"
 BUILD = ROOT / "build"
 EXE = DIST / f"{NAME}.exe"
