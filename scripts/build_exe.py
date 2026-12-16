@@ -14,6 +14,16 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+
+# 英文系统区域（如 GitHub Actions windows-latest）控制台默认 cp1252，脚本里的中文日志会让
+# print / PyInstaller 抛 UnicodeEncodeError；统一把标准输出切到 UTF-8 并传给子进程。
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        if _stream is not None and hasattr(_stream, "reconfigure"):
+            _stream.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 # CI / 非中文系统区域可用 ARAM_BUILD_NAME 指定 ASCII 输出名；本地保持中文默认名
 NAME = os.environ.get("ARAM_BUILD_NAME") or "海克斯大乱斗助手"
 DIST = ROOT / "dist"
@@ -95,7 +105,10 @@ def build() -> int:
 
     print("打包开始（单文件 + 无控制台窗口）…")
     t0 = time.time()
-    cp = subprocess.run(args, cwd=str(ROOT))
+    env = os.environ.copy()
+    env.setdefault("PYTHONUTF8", "1")
+    env.setdefault("PYTHONIOENCODING", "utf-8")
+    cp = subprocess.run(args, cwd=str(ROOT), env=env)
     if cp.returncode != 0:
         print("PyInstaller 打包失败，返回码", cp.returncode)
         return cp.returncode
