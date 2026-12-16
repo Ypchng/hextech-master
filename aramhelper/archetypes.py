@@ -39,6 +39,7 @@ class Archetype:
     continuation: list[str] = field(default_factory=list)
     boots: str = ""
     tag: str = ""
+    options: list[tuple[str, float]] = field(default_factory=list)  # 可选成装（名称, 相对平均的 lift）按 lift 降序
 
     @property
     def strong(self) -> bool:
@@ -113,6 +114,34 @@ def list_archetypes(store: DataStore, champion_id: int, cfg: dict | None = None,
             if bid and store.item(bid):
                 boots = store.item_name(bid)
 
+        # 可选成装（该流派里可替换的装备，按 lift 降序）：用于按你已出的装备动态给「下一件」
+        opts: list[tuple[str, float]] = []
+        seen_opt: set[str] = set()
+        try:
+            raw_opts = sorted(
+                [o for o in (g.get("options") or []) if isinstance(o, dict)],
+                key=lambda o: float(o.get("lift") or 0.0), reverse=True,
+            )
+        except Exception:
+            raw_opts = []
+        for o in raw_opts:
+            j = _item_id(o)
+            if not j or not store.item(j) or j in core_ids or _is_boots(store, j):
+                continue
+            if store.item_gold(j) < 2000:       # 只要成装
+                continue
+            nm = store.item_name(j)
+            if nm in core_names or nm in seen_opt:
+                continue
+            seen_opt.add(nm)
+            try:
+                lift_v = float(o.get("lift") or 0.0)
+            except Exception:
+                lift_v = 0.0
+            opts.append((nm, lift_v))
+            if len(opts) >= 6:
+                break
+
         try:
             pick = float(g.get("pick") or 0.0)
             wr = float(g.get("wr") or 0.0)
@@ -129,6 +158,7 @@ def list_archetypes(store: DataStore, champion_id: int, cfg: dict | None = None,
         out.append(Archetype(
             rank=i, name=name, pick=pick, wr=wr, lift=lift, games=games,
             core=core_names, continuation=non_boots, boots=boots, tag=tag,
+            options=opts,
         ))
     return out
 

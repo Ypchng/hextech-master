@@ -350,8 +350,12 @@ def test_live_page_renders_picks_and_champ_pool(win, store):
         page = win.page_live
         page.show_snapshot(snap)
         joined = "\n".join(lab.text() for lab in page._host.findChildren(home_mod.QLabel))
+        joined += "\n" + "\n".join(btn.text() for btn in page._host.findChildren(home_mod.QPushButton))
         assert "本局海克斯 · 已选与核心玩法" in joined
         assert "虚幻武器 · 三选一点击" in joined
+        # 已选标签是可点击移除的按钮（识别错了点 ✕）
+        pick_btn = next(b for b in page._host.findChildren(home_mod.QPushButton) if "虚幻武器" in b.text())
+        assert "移除" in pick_btn.text() and "移除" in pick_btn.toolTip()
         assert "核心玩法：" in joined and "后续优先（拿到就选" in joined and "出装方向：" in joined
         assert "秘术冲拳" in joined and "本英雄池可刷" in joined
         assert "可刷海克斯 & 强势流派" in joined and "强势流派（出装 / 玩法）" in joined

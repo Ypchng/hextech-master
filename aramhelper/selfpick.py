@@ -11,11 +11,21 @@
    而且 offer 的时间戳若取 OCR 前的旧 now，会在第一次轮询就「过期」把点击吞掉；
 2. 玩家常在 OCR 还没跑完时就点了卡。
 所以现在：后台线程（winapi.ClickWatcher）约 12ms 采样一次左键，记录每次按下的
-(时间, x, y)；卡位确定后用时间窗回查——按下时间在 [建立卡位前 pre_window, 建立后 timeout]
+(时间, x, y)；卡位确定后用时间窗回查——按下时间在 [截图前一点, 建立后 timeout]
 之内、且落点在某张卡的区间里，就算选了那张卡（取窗口内最后一次落在卡面上的点击）。
+
+误判修正（2026-12-17，玩家反馈「没选这张却说我选了」）：
+- 旧版把「识别到的卡」按相邻中点均分点击区：只认出 2 张时（实测常见），漏掉的那张卡
+  整块区域会被分给左右邻卡 → 点漏识别的卡被记成邻卡。现在按三选一固定的 0~2 号卡位
+  映射，没认出的卡位是「死区」，点它不归属任何卡。
+- 旧版点击缓存留 60 秒、卡位回溯 12 秒，上一轮/走路时的左键可能被算到下一轮。现在卡位
+  只回溯到本次截图前一小段（由调用方传 since），点选一组卡后渐隐期间不再重复绑定，
+  卡面消失（clear）立即清空缓存点击。
+- 纵向只认卡面区域（约 0.16~0.70 屏高），点下方重随按钮/聊天框/商店不算。
 
 置信度说明：点击识别属于「推断」（source="click"），界面/日志里会如实标注来源；
 若玩家用非鼠标方式选择、或点击落点明显不在卡面区间，本轮不会记录。
+主页「对局实时」页里已选的每张海克斯都可点 ✕ 手动移除（应为 worker.remove_pick）。
 """
 from __future__ import annotations
 
@@ -26,15 +36,91 @@ from .data import DataStore
 
 SOURCE_ZH = {"click": "三选一点击", "chat": "聊天广播", "api": "接口信号"}
 
-# 点击时间窗：建立卡位（OCR 认出卡面）之前 pre_window 秒内的点击也算本次选卡（OCR 没跑完就点了）；
-# 建立卡位之后 timeout 秒内的点击算超时作废。
+# 点击时间窗：未传 since 时的兜底回溯；worker 会传 since=截图时间-余量，把窗口收紧到 OCR 延迟量级
 DEFAULT_PRE_WINDOW = 12.0
 DEFAULT_TIMEOUT = 6.0
-PENDING_KEEP_SECONDS = 60.0   # 点击事件缓存多久（实际匹配仍受 pre_window/timeout 时间窗约束）
+PENDING_KEEP_SECONDS = 20.0   # 没有卡位时点击临时缓存多久（真正匹配仍受 since / deadline 限制）
+FADE_GUARD_SECONDS = 3.0      # 同一组卡被点选后，卡面渐隐期间不再重新绑定（避免再吃一次点击）
+
+# 三选一三张卡在客户区里的固定横向中心（相对宽度；按国服 16:9 实测：卡面约 0.23~0.39 / 0.42~0.58 / 0.61~0.78）
+SLOT_CENTERS = (0.3125, 0.5, 0.6875)
+SLOT_SPACING = 0.1875
+CARD_TOP, CARD_BOTTOM = 0.16, 0.70    # 点击有效纵向区间（下方重随/确定按钮在 0.70 以下）
 
 
 def source_label(src: str) -> str:
     return SOURCE_ZH.get(src, src or "未知来源")
+
+
+def _build_cells(matches, offset, client_rect) -> list[dict]:
+    """把 OCR 到的卡名 bbox 映射成三选一 0/1/2 号卡位的点击矩形（屏幕坐标）。
+
+    - 只给「认出了海克斯的卡位」生成点击格；没认出的卡位留空（死区，点击不算任何卡）；
+    - 横向用检测到的卡中心拟合三张卡的固定卡位（间距/中心偏移跟随实际分辨率与偏移）；
+    - 纵向固定取卡面高度区间（CARD_TOP~CARD_BOTTOM），避开下方重随按钮。
+    """
+    try:
+        left, top, cw, ch = [float(v) for v in (client_rect or ())[:4]]
+    except Exception:
+        return []
+    if cw <= 0 or ch <= 0:
+        return []
+    try:
+        ox, oy = float((offset or (0, 0))[0]), float((offset or (0, 0))[1])
+    except Exception:
+        return []
+    det: list[tuple[float, int]] = []
+    for m in matches or []:
+        try:
+            bx, by, bw, bh = m.bbox
+            aid = int(m.aug_id)
+        except Exception:
+            continue
+        if aid <= 0 or not bw or bw <= 0:
+            continue
+        cx = left + ox + float(bx) + float(bw) / 2.0
+        det.append(((cx - left) / cw, aid))
+    if not det:
+        return []
+
+    # 每个检测结果就近认领一个卡位（先处理最靠近屏幕中心的）；同卡位冲突或位置离谱的丢弃
+    chosen: dict[int, tuple[float, int]] = {}
+    for rel, aid in sorted(det, key=lambda t: abs(t[0] - 0.5)):
+        k = min(range(3), key=lambda i: abs(rel - SLOT_CENTERS[i]))
+        if k in chosen or abs(rel - SLOT_CENTERS[k]) > 0.16:
+            continue
+        chosen[k] = (rel, aid)
+    if not chosen:
+        return []
+
+    # 用检测到的卡位拟合「卡位号 -> 相对中心」：>=2 张按实际间距斜率，1 张按标准间距平移
+    if len(chosen) >= 2:
+        ks = sorted(chosen)
+        k0, k1 = ks[0], ks[-1]
+        b = (chosen[k1][0] - chosen[k0][0]) / float(k1 - k0)
+        if not (0.10 <= b <= 0.30):
+            b = SLOT_SPACING
+        a = chosen[k0][0] - b * k0
+        if abs((a + b * 0.5) - 0.5) > 0.12:
+            a = 0.5 - b * 0.5
+    else:
+        k0 = next(iter(chosen))
+        b = SLOT_SPACING
+        a = chosen[k0][0] - b * k0
+    centers = [a + b * k for k in range(3)]
+
+    cells: list[dict] = []
+    for k in sorted(chosen):
+        aid = chosen[k][1]
+        xl = centers[k] - b / 2.0
+        xr = centers[k] + b / 2.0
+        cells.append({
+            "slot": k,
+            "aug_id": aid,
+            "x0": left + xl * cw, "x1": left + xr * cw,
+            "y0": top + CARD_TOP * ch, "y1": top + CARD_BOTTOM * ch,
+        })
+    return cells
 
 
 class ClickPickTracker:
@@ -54,6 +140,8 @@ class ClickPickTracker:
         self._clock = clock or time.time
         self._pending: list[tuple[float, float, float]] = []   # [(t, x, y)] 已捕获、待匹配卡位的点击
         self._offer: dict | None = None
+        self._resolved_sig: frozenset | None = None
+        self._resolved_at: float | None = None
         self._dbg: dict = {}
 
     @property
@@ -61,11 +149,14 @@ class ClickPickTracker:
         return self._offer is not None
 
     def clear(self) -> None:
-        self._offer = None
-
-    def reset(self) -> None:
+        """卡面消失/新一轮：丢掉卡位、缓存点击与已选标记（上一轮的点击绝不带到下一轮）。"""
         self._offer = None
         self._pending = []
+        self._resolved_sig = None
+        self._resolved_at = None
+
+    def reset(self) -> None:
+        self.clear()
         self._dbg = {}
 
     # ------------------------------------------------------------ 内部
@@ -96,36 +187,38 @@ class ClickPickTracker:
                 self._pending = self._pending[-128:]
 
     def _resolve(self, now: float) -> int | None:
-        """对当前 offer 用时间窗回查 pending 点击；命中则消费点击并清掉 offer。"""
+        """对当前 offer 用时间窗回查 pending 点击；命中则消费本轮点击并清掉 offer。"""
         offer = self._offer
         if offer is None:
             return None
-        at = float(offer.get("at") or 0.0)
-        lo = at - self.pre_window
-        hi = at + self.timeout
-        cells = offer.get("cells") or []
-        # 比窗口更早的点击以后也用不上了，直接丢弃
+        now = float(now)
+        deadline = float(offer["deadline"])
+        if now > deadline:
+            self._offer = None
+            self._pending = [c for c in self._pending if c[0] > deadline]
+            self._dbg = {"at": offer["at"], "clicks": [], "cells": list(offer["cells"]), "hit": None}
+            return None
+        lo = float(offer["since"])
+        cells = offer["cells"]
         self._pending = [c for c in self._pending if c[0] >= lo]
-        in_win = [c for c in self._pending if lo <= c[0] <= hi]
         hit_t = None
         hit_id = None
         for t, x, y in self._pending:
-            if t > hi:
+            if t > deadline:
                 continue
             for c in cells:
                 if c["x0"] <= x <= c["x1"] and c["y0"] <= y <= c["y1"]:
                     hit_t, hit_id = t, int(c["aug_id"])
                     break
-        self._dbg = {"at": at, "clicks": list(in_win), "cells": list(cells), "hit": hit_id}
+        self._dbg = {"at": offer["at"], "clicks": [c for c in self._pending if c[0] <= deadline],
+                     "cells": list(cells), "hit": hit_id}
+        # 窗口内已有的点击本次全部判定完毕：没命中的（点卡外/点在未识别卡位）直接消费掉
+        self._pending = [c for c in self._pending if c[0] > deadline]
         if hit_id is not None:
-            # 命中：窗口内更早的点击一并消费，offer 用掉即失效
-            self._pending = [c for c in self._pending if c[0] > hit_t]
             self._offer = None
+            self._resolved_sig = offer["sig"]
+            self._resolved_at = now
             return hit_id
-        # 窗口内落在卡面之外的点击不是选卡（比如点刷新区/卡面下方），消费掉，卡位保留等下一次点击
-        self._pending = [c for c in self._pending if c[0] > hi]
-        if float(now) - at > self.timeout:
-            self._offer = None
         return None
 
     def describe(self) -> str:
@@ -135,65 +228,46 @@ class ClickPickTracker:
         at = float(d.get("at") or (self._offer or {}).get("at") or 0.0)
         clicks = d.get("clicks") or []
         ctxt = ", ".join(f"({round(x)},{round(y)})@{t - at:+.1f}s" for t, x, y in clicks[:4]) or "无"
-        gtxt = " | ".join(f"{c['aug_id']}:x{round(c['x0'])}-{round(c['x1'])}/y{round(c['y0'])}-{round(c['y1'])}"
-                          for c in cells[:3]) or "无"
+        gtxt = " | ".join(f"{c.get('slot', '?')}号{int(c['aug_id'])}:x{round(c['x0'])}-{round(c['x1'])}"
+                          f"/y{round(c['y0'])}-{round(c['y1'])}" for c in cells[:3]) or "无"
         hit = d.get("hit")
         return f"窗内点击 {len(clicks)} 次 [{ctxt}]；卡格 [{gtxt}]；命中 {hit if hit else '无'}"
 
     # ------------------------------------------------------------ 对外
-    def set_offer(self, matches, offset, client_rect, now: float | None = None) -> int | None:
-        """建立本轮卡位；若窗口内已有落在卡面上的点击（OCR 跑完前就点了），直接返回其海克斯 id。
+    def set_offer(self, matches, offset, client_rect, now: float | None = None,
+                  since: float | None = None) -> int | None:
+        """建立本轮卡位；若窗口内已有落在「已识别卡位」卡面上的点击（OCR 跑完前就点了），直接返回其海克斯 id。
 
         matches: [CardMatch...]（bbox 为所截区域像素坐标）；offset: 截取区域相对客户区偏移 (dx, dy, w, h)；
         client_rect: 客户区屏幕坐标 (left, top, width, height)。
-        注意：now 默认取当前真实时间；不要传 OCR 开始前的旧时间（会让卡位一建好就过期）。
+        now: 不传取当前真实时间（不要传 OCR 开始前的旧时间，会让卡位一建好就过期）。
+        since: 允许回溯的最早点击时间（worker 传「截图开始时间 - 余量」）；不传退回 now - pre_window。
         """
-        cells: list[dict] = []
-        if not client_rect or len(client_rect) < 4:
+        at = float(self._clock() if now is None else now)
+        cells = _build_cells(matches, offset, client_rect)
+        if not cells:
             self._offer = None
             return None
-        left, top, cw, ch = [float(v) for v in client_rect[:4]]
-        if cw <= 0 or ch <= 0:
-            self._offer = None
+        sig = frozenset(int(c["aug_id"]) for c in cells)
+
+        # 这组卡刚被点选过：卡面渐隐期间 OCR 还会反复认出同一组卡，不再重新绑定吃下一次左键
+        if (since is not None and self._resolved_sig == sig and self._resolved_at is not None
+                and at - self._resolved_at < FADE_GUARD_SECONDS):
             return None
-        ox, oy = float(offset[0]), float(offset[1])
-        items: list[tuple[float, float, int]] = []
-        for m in matches or []:
-            try:
-                bx, by, bw, bh = m.bbox
-            except Exception:
-                continue
-            if not bw or bw <= 0:
-                continue
-            cx = left + ox + float(bx) + float(bw) / 2.0
-            cy = top + oy + float(by) + float(bh) / 2.0
-            items.append((cx, cy, int(m.aug_id)))
-        if not items:
-            self._offer = None
-            return None
-        items.sort(key=lambda x: x[0])
-        n = len(items)
-        for i, (cx, cy, aid) in enumerate(items):
-            if n == 1:
-                half_l = half_r = cw * 0.15
-            elif i == 0:
-                half_l = (items[1][0] - cx) / 2.0
-                half_r = half_l
-            elif i == n - 1:
-                half_r = (cx - items[i - 1][0]) / 2.0
-                half_l = half_r
-            else:
-                half_l = (cx - items[i - 1][0]) / 2.0
-                half_r = (items[i + 1][0] - cx) / 2.0
-            cells.append({
-                "aug_id": aid,
-                "x0": cx - half_l, "x1": cx + half_r,
-                # 卡面纵向范围按标题行上下估算：标题大致在卡面 40% 处，点击多落在标题上下
-                "y0": cy - ch * 0.17, "y1": cy + ch * 0.34,
-            })
-        at = self._clock() if now is None else float(now)
-        self._offer = {"cells": cells, "at": at}
+
+        cur = self._offer
+        if cur is not None and cur.get("sig") == sig and at <= float(cur["deadline"]):
+            # 同一轮卡面：沿用最初的 since / deadline（OCR 跑完前点的卡仍能回查到）
+            cur["cells"] = cells
+            since0 = float(cur["since"])
+        else:
+            since0 = float(since) if since is not None else at - self.pre_window
+            self._offer = {"sig": sig, "cells": cells, "since": since0,
+                           "at": at, "deadline": at + self.timeout}
+            self._resolved_sig = None
+            self._resolved_at = None
         self._pull(at)
+        self._pending = [c for c in self._pending if c[0] >= since0]
         return self._resolve(at)
 
     def poll(self, now: float | None = None) -> int | None:
@@ -201,7 +275,7 @@ class ClickPickTracker:
         now = self._clock() if now is None else float(now)
         self._pull(now)
         if self._offer is None:
-            # 没卡位时点击留在 pending 里：OCR 跑完后 set_offer 会回查这些点击
+            # 没卡位时点击留在 pending 里：OCR 跑完后 set_offer 会按 since 回查这些点击
             return None
         return self._resolve(now)
 

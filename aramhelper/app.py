@@ -70,7 +70,11 @@ class HelperWorker(threading.Thread):
         self._arch_logged: set[int] = set()
         self._arch_current: dict | None = None
         self._current_cid: int | None = None             # 当前对局本人英雄（侧边栏/实时用）
-        self._sidebar_cache: tuple | None = None         # ((cid, picks), payload)
+        self._current_items: list[int] = []              # 本人已购装备 id（侧边栏按装备动态推荐）
+        self._current_enemies: list[int] = []            # 敌方英雄 id（阵亡/侧边栏的敌方伤害构成）
+        self._enemy_key: tuple | None = None
+        self._cards_grab_at = 0.0                        # 本轮卡面截图开始时间（点击回溯只认这之后）
+        self._sidebar_cache: tuple | None = None         # ((cid, picks, items, enemies), payload)
 
         # 调度
         self._last_chat_ocr = 0.0
@@ -129,6 +133,10 @@ class HelperWorker(threading.Thread):
         self._arch_logged.clear()
         self._arch_current = None
         self._current_cid = None
+        self._current_items = []
+        self._current_enemies = []
+        self._enemy_key = None
+        self._cards_grab_at = 0.0
         self._sidebar_cache = None
         self._last_game_time = None
 
@@ -193,13 +201,16 @@ class HelperWorker(threading.Thread):
         cid = self._current_cid
         if not cid:
             return None
-        key = (int(cid), tuple(self._self_picks))
+        items = tuple(int(x) for x in (self._current_items or ()))
+        enemies = tuple(int(x) for x in (self._current_enemies or ()))
+        key = (int(cid), tuple(self._self_picks), items, enemies)
         cached = self._sidebar_cache
         if cached is not None and cached[0] == key:
             return cached[1]
         data = None
         try:
-            data = champguide.build_sidebar(self.store, self.cfg, cid, self._self_picks)
+            data = champguide.build_sidebar(self.store, self.cfg, cid, self._self_picks,
+                                            owned_items=items, enemy_ids=enemies)
         except Exception as exc:
             self._err("sidebar", exc)
         self._sidebar_cache = (key, data)
@@ -328,8 +339,13 @@ class HelperWorker(threading.Thread):
     def _track_card_offer(self, matches, off, client_rect, snap) -> None:
         """卡面 OCR 认出后建立点击卡位；若 OCR 期间（跑完前）已有落在卡面区间内的点击，
         按「按下瞬间的位置」回查出来并记录为本人已选（来源=三选一点击）。"""
+        since = None
+        gat = float(getattr(self, "_cards_grab_at", 0.0) or 0.0)
+        if gat > 0 and time.time() - gat < 12.0:
+            # 只回溯到本轮截图前 3 秒（覆盖空闲 OCR 间隔 2 秒 + 识别耗时）；更早的左键属于上一轮/走路
+            since = gat - 3.0
         try:
-            clicked = self._click_tracker.set_offer(matches, off, client_rect)
+            clicked = self._click_tracker.set_offer(matches, off, client_rect, since=since)
         except Exception as exc:
             clicked = None
             self._err("click-offer", exc)
@@ -388,6 +404,23 @@ class HelperWorker(threading.Thread):
                 txt = (f"{hype}｜" if hype else "") + f"组合成型：{' + '.join(combo['names'])} → {combo['title']}"
                 self._toast_now(txt, "combo")
                 self._print(txt)
+
+    def remove_pick(self, aug_id: int) -> bool:
+        """手动纠正：移除被误记为「已选」的海克斯（主页面对局实时里点 ✕ 调用）。"""
+        try:
+            aid = int(aug_id)
+        except Exception:
+            return False
+        if aid not in self._self_picks:
+            return False
+        self._self_picks = [x for x in self._self_picks if x != aid]
+        self._pick_log = [x for x in self._pick_log if int(x.get("aug_id") or 0) != aid]
+        self._cards_sig = None
+        self._cards_badges = [b for b in self._cards_badges if int(b.get("aug_id") or 0) != aid]
+        self._sidebar_cache = None
+        aug = self.store.augment(aid)
+        self._print(f"手动移除已选: {aug.name if aug is not None else aid}")
+        return True
 
     def _apply_api_signals(self, snap: liveclient.GameSnapshot) -> None:
         """处理 Live API 召唤师技能 rawDisplayName 里残留的 Augment_ARAM_xxx 窄信号。"""
@@ -586,6 +619,27 @@ class HelperWorker(threading.Thread):
                     self._current_cid = self._local_champion_id(snap)
                 except Exception:
                     self._current_cid = None
+                # 当前装备 / 敌方阵容（侧边栏动态出装与敌方伤害应对用；敌方阵容不变时复用）
+                try:
+                    local_p = snap.local
+                    if local_p is not None:
+                        self._current_items = [int(x) for x in (local_p.items or ()) if int(x) > 0]
+                        ekey = tuple(sorted(f"{p.team or ''}:{p.champion_name or ''}" for p in snap.players
+                                            if p is not local_p and local_p.team and p.team != local_p.team))
+                        if ekey != self._enemy_key:
+                            self._enemy_key = ekey
+                            cids: list[int] = []
+                            for p in snap.players:
+                                if not local_p.team or p.team == local_p.team:
+                                    continue
+                                ecid = self.store.match_champion(p.champion_name or "")
+                                if ecid is None and getattr(p, "champion_alias", ""):
+                                    ecid = self.store.match_champion(p.champion_alias)
+                                if ecid and ecid not in cids:
+                                    cids.append(ecid)
+                            self._current_enemies = cids
+                except Exception:
+                    pass
 
                 # ---------- 三选一点击探测（推断本人已选海克斯） ----------
                 try:
@@ -614,6 +668,7 @@ class HelperWorker(threading.Thread):
                 if now - self._last_cards_ocr >= cards_interval:
                     self._last_cards_ocr = now
                     try:
+                        self._cards_grab_at = time.time()
                         img, off = cap.grab_ratio(win, cfg["regions"]["cards"])
                         matches, _lines = vision.find_cards(img, self.store, lang=lang, upscale=upscale)
                         if len(matches) >= 2:

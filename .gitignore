@@ -15,3 +15,6 @@ config.json
 searched-images/
 *.miora
 .workbuddy/
+
+# 更新检查本地状态
+update_state.json

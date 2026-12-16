@@ -485,11 +485,11 @@ class HomePage(QWidget):
 
         btn_col = QVBoxLayout()
         btn_col.setSpacing(8)
-        self.btn_start = QPushButton("▶  启动助手")
+        self.btn_start = QPushButton("启动助手")
         self.btn_start.setProperty("role", "primary")
         self.btn_start.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_start.clicked.connect(self.home.start_assistant)
-        self.btn_stop = QPushButton("■  停止助手")
+        self.btn_stop = QPushButton("停止助手")
         self.btn_stop.setProperty("role", "secondary")
         self.btn_stop.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_stop.clicked.connect(self.home.stop_assistant)
@@ -536,7 +536,7 @@ class HomePage(QWidget):
         tl.addWidget(_label("怎么用", name="sectionTitle"))
         tips = [
             "① 选人阶段：打开游戏客户端，左侧出现可选英雄的组合推荐（英雄 + 海克斯套餐 + 核心两件）。",
-            "② 三选一：三张卡牌上方显示评分徽章与 ★ 绝配 / ⚠ 无效·注意 提醒，左侧列出本局英雄流派与出装。",
+            "② 三选一：三张卡牌上方显示评分徽章与 ★ 绝配 / 注意·无效 提醒，左侧列出本局英雄流派与出装。",
             "③ 阵亡/开商店：右侧显示下一件装备；敌方拿到强海克斯时顶部弹出预警。",
             "④ 本页面：海克斯图鉴可按稀有度查看最新海克斯；英雄流派页可选择英雄查看最好用的流派与装备搭配。",
         ]
@@ -2013,11 +2013,20 @@ class LivePage(QWidget):
         else:
             row = QHBoxLayout()
             row.setSpacing(8)
-            row.addWidget(_label("已选：", color=C_MUTED, size=13))
+            row.addWidget(_label("已选（识别错了？点卡片上的「移除」）：", color=C_MUTED, size=13))
             for a in augs:
                 col = RARITY_COLOR.get(a.get("rarity") or "", C_TEXT)
-                row.addWidget(_chip(f"{a['name']} · {a.get('source_label') or '未知'}", col,
-                                    "rgba(255,255,255,0.05)"))
+                aid = int(a.get("id") or 0)
+                btn = QPushButton(f"{a['name']} · {a.get('source_label') or '未知'} · 移除")
+                btn.setCursor(Qt.CursorShape.PointingHandCursor)
+                btn.setToolTip("识别错了？点一下把它从「已选」里移除（只影响本工具的搭配建议）")
+                btn.setStyleSheet(
+                    f"QPushButton {{ color:{col}; background:rgba(255,255,255,0.05); border:1px solid {col};"
+                    " border-radius:8px; padding:3px 9px; font-size:11px; font-weight:600; }"
+                    "QPushButton:hover { background:rgba(255,110,100,0.20); color:#ffe1dc; border-color:#ff8a7e; }"
+                )
+                btn.clicked.connect(lambda _=False, x=aid: self.home.remove_pick(x))
+                row.addWidget(btn)
             row.addStretch(1)
             lay.addLayout(row)
 
@@ -2361,7 +2370,7 @@ class SettingsPage(QWidget):
         cl = QVBoxLayout(card)
         cl.setContentsMargins(16, 12, 16, 12)
         cl.setSpacing(9)
-        self.cb_notes = QCheckBox("三选一卡面显示提醒条（★ 绝配 / ⚠ 无效 · 注意）")
+        self.cb_notes = QCheckBox("三选一卡面显示提醒条（★ 绝配 / 注意 · 无效）")
         self.cb_penalty = QCheckBox("无效/注意海克斯评分降权（避免把对本英雄无效的海克斯推荐成 #1）")
         self.cb_overlay = QCheckBox("启用屏幕浮窗提示（关闭后助手仍在后台监测并写日志）")
         self.cb_sidebar = QCheckBox("对局内显示可折叠「流派侧边栏」（推荐出装 + 海克斯 + 一句话爽点）")
@@ -2554,7 +2563,7 @@ class SettingsPage(QWidget):
         up["check_on_start"] = bool(self.cb_update_auto.isChecked())
         ok = save_config(cfg)
         self.home.on_settings_changed()
-        self.save_hint.setText("已保存并生效 ✓" if ok else "写入 config.json 失败（可能无写入权限）")
+        self.save_hint.setText("已保存并生效" if ok else "写入 config.json 失败（可能无写入权限）")
         self.save_hint.setStyleSheet(f"color:{C_GREEN if ok else C_RED}; font-size:12px;")
 
     def update_data(self) -> None:
@@ -2587,7 +2596,7 @@ class SettingsPage(QWidget):
         ok, logs = self._update_done
         self._updating = False
         self.btn_update.setEnabled(True)
-        self.update_log.setText(("✓ 更新完成，重启主页面后刷新图鉴/流派数据。" if ok else "✗ 更新未完全成功：")
+        self.update_log.setText(("更新完成，重启主页面后刷新图鉴/流派数据。" if ok else "更新未完全成功：")
                                 + (logs[-1] if logs else ""))
         self.update_log.setStyleSheet(f"color:{C_GREEN if ok else C_AMBER}; font-size:12px;")
 
@@ -2699,7 +2708,7 @@ class FirstRunDialog(QDialog):
         for c in checks:
             lvl = str(c.get("level") or "info")
             col = {"ok": C_GREEN, "warn": C_AMBER, "error": C_RED}.get(lvl, "#7fb2ff")
-            mark = {"ok": "√", "warn": "!", "error": "×"}.get(lvl, "·")
+            mark = {"ok": "√", "warn": "!", "error": "!"}.get(lvl, "·")
             row = QHBoxLayout()
             row.setSpacing(10)
             dot = QLabel(mark)
@@ -2916,6 +2925,26 @@ class HomeWindow(QMainWindow):
             save_config(self.cfg)
         except Exception:
             pass
+
+    def remove_pick(self, aug_id: int) -> bool:
+        """移除被误记为「已选」的海克斯（对局实时页已选标签上的 ✕）。"""
+        w = self.worker
+        if w is None or not hasattr(w, "remove_pick"):
+            return False
+        try:
+            ok = bool(w.remove_pick(aug_id))
+        except Exception:
+            ok = False
+        if ok:
+            try:
+                self.page_live.refresh_now()
+            except Exception:
+                pass
+            try:
+                self.page_home.refresh_status()
+            except Exception:
+                pass
+        return ok
 
     def current_checks(self, force: bool = False) -> list[dict]:
         """开箱自检结果（4 秒缓存；force=True 重新检查）。"""
@@ -3391,7 +3420,8 @@ def run_home(store: DataStore, cfg: dict | None = None, smoke_png: str | None = 
             try:
                 from . import updater as _upd
                 _sc = _upd.build_installer_script("a.exe", "b.exe", 1)
-                if (_upd.is_newer("1.1.0", _upd.current_version())
+                if (_upd.is_newer("99.0.0", _upd.current_version())
+                        and not _upd.is_newer("0.0.1", _upd.current_version())
                         and "Copy-Item" in _sc and "Get-Process" in _sc
                         and _upd.is_ignored is not None):
                     info.append("upd_ok")

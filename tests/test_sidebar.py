@@ -257,3 +257,58 @@ def test_ocr_language_fallback(monkeypatch):
     ocr.recognize(Image.new("RGB", (32, 16), "white"), lang="zh-Hans", upscale=1.0)
     assert calls == ["zh-Hans-CN"]
     assert ocr.self_check("zh-Hans") == (True, "zh-Hans-CN")
+
+
+# ----------------------------------------- 动态出装 / 海克斯搭配建议（2026-12-17）
+def test_sidebar_dynamic_build_and_augment_advice(store):
+    cid = store.match_champion("卡莎")
+    d0 = champguide.build_sidebar(store, {}, cid, [1087])
+    # 选了台风 → 自动切到「攻速命中」流派（而不是默认第一个 AP 爆发），并给双修搭配思路
+    assert d0["current"] == 2 and d0["archs"][2]["name"].startswith("攻速命中")
+    assert d0["style"] == "暴击/攻速流"
+    assert "双倍双修" in d0["advice"] and "物法皆修" in d0["advice"]
+    assert d0["next"] and d0["next"][0]["name"] == "物法皆修" and d0["next"][0]["special"]
+    names = [a["name"] for a in d0["augments"]]
+    assert "物法皆修" in names and names.index("物法皆修") < 3      # 联动+核心搭档加分后被提到前面
+    wu = next(a for a in d0["augments"] if a["name"] == "物法皆修")
+    assert wu["star"] == "双倍双修" and ("联动" in wu["why"] or "核心搭档" in wu["why"])
+    assert any("契合" in (a.get("why") or "") for a in d0["augments"])
+
+    # 已出核心装 → 标出 ✓、给「下一件」、敌方偏物理/法系给对应提示
+    item_map = {v.get("name"): int(k) for k, v in store.items.items()}
+    guinsoo = item_map["鬼索的狂暴之刃"]
+    d1 = champguide.build_sidebar(store, {}, cid, [1087], owned_items=[guinsoo],
+                                  enemy_ids=[store.match_champion("易"), store.match_champion("皮城女警")])
+    a = d1["archs"][d1["current"]]
+    assert a["hint"].startswith("已出核心") and any(c["owned"] for c in a["core_view"])
+    assert a["next_label"] == "下一件"
+    assert a["next_view"][0] not in [c["name"] for c in a["core_view"] if c["owned"]]
+    assert d1["enemy_note"] and ("物理" in d1["enemy_note"] or "法系" in d1["enemy_note"])
+
+
+def test_sidebar_current_reset_vs_user_tab_and_renders(store):
+    _app()
+    from aramhelper.sidebar import SidebarWindow
+
+    cfg = _cfg(False)
+    cfg["overlay"]["sidebar_expanded"] = True
+    sb = SidebarWindow(cfg)
+    cid = store.match_champion("卡莎")
+    d = champguide.build_sidebar(store, cfg, cid, [1087])
+    sb.apply_state({"visible": True, "rect": (0, 0, 1920, 1080), "sidebar": d})
+    _app().processEvents()
+    assert sb._arch_idx == 2 and sb.expanded
+    assert sb.height() == sb._expanded_height()
+    sb.grab()                                          # 含思路行/核心✓/下一件也能正常画
+    # 用户手动切回 #1 后，同一份数据重发不能抢走选择
+    tab0 = next(h for h in sb._hits if h[1] == "arch" and h[2] == 0)
+    QTest.mouseClick(sb, Qt.MouseButton.LeftButton, pos=tab0[0].center().toPoint())
+    _app().processEvents()
+    assert sb._arch_idx == 0
+    sb.apply_state({"visible": True, "rect": (0, 0, 1920, 1080), "sidebar": d})
+    assert sb._arch_idx == 0
+    # 数据更新（新 payload 对象）→ 重新跳到推荐流派
+    d2 = dict(d)
+    sb.apply_state({"visible": True, "rect": (0, 0, 1920, 1080), "sidebar": d2})
+    assert sb._arch_idx == d2["current"]
+    sb.apply_state({"visible": False})

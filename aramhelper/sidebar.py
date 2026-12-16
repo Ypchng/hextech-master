@@ -77,6 +77,7 @@ class SidebarWindow(QWidget):
         self.on_persist = on_persist
         self._expanded = bool((cfg.get("overlay") or {}).get("sidebar_expanded", False))
         self._data: dict | None = None
+        self._last_data: dict | None = None     # 上一次收到过的 payload（同一对象不重置用户选的流派页）
         self._rect_logical: tuple[float, float, float, float] | None = None
         self._dpr = 1.0
         self._shown = False
@@ -109,6 +110,15 @@ class SidebarWindow(QWidget):
         if data.get("champion") != self._last_champ:
             self._last_champ = data.get("champion")
             self._arch_idx = 0
+        if data is not self._last_data:
+            # 数据变了（已选/装备/英雄变化）→ 默认跳到与当前装备最契合的流派；同一份数据重发不抢用户手动切换
+            self._last_data = data
+            try:
+                cur = int(data.get("current") or 0)
+            except Exception:
+                cur = 0
+            archs = data.get("archs") or []
+            self._arch_idx = max(0, min(cur, len(archs) - 1)) if archs else 0
         rect = state.get("rect") or (0, 0, 1920, 1080)
         try:
             l, t, w, h = [float(x) for x in rect]
@@ -151,16 +161,25 @@ class SidebarWindow(QWidget):
     def _expanded_height(self) -> int:
         d = self._data or {}
         archs = d.get("archs") or []
-        n = min(5, len(d.get("augments") or []))
+        recs = d.get("augments") or []
+        n = min(5, len(recs))
         picks = d.get("picks") or []
         h = 10 + 40 + 78
         if archs:
             if len(archs) > 1:
                 h += 32
             h += 22 + 24 + 26 + 12
-        h += 22 + 30 * n + 6
+            if d.get("enemy_note"):
+                h += 18
+        h += 22
+        if recs and d.get("advice"):
+            h += 18
+        h += 30 * n + 6
         if picks:
-            h += 42
+            nxt_lines = min(2, len([x for x in (d.get("next") or []) if isinstance(x, dict)]))
+            if d.get("plan_items"):
+                nxt_lines += 1
+            h += 20 + 22 * max(1, nxt_lines)
         h += 20 + 8
         return int(h)
 
@@ -396,11 +415,14 @@ class SidebarWindow(QWidget):
             f_st = _ui_font(9.5)
             fm_st = QFontMetrics(f_st)
             stat_txt = f"{arch.get('stats', '')} · {arch.get('tag', '')}"
-            stat_w = float(fm_st.horizontalAdvance(stat_txt))
+            if arch.get("hint"):
+                stat_txt += f" · {arch.get('hint')}"
+            stat_w = min(float(fm_st.horizontalAdvance(stat_txt)), W - PAD * 2 - 70.0)
             p.setFont(f_st)
             p.setPen(_RED if weak else (QColor(178, 192, 212)))
             p.drawText(QRectF(W - PAD - stat_w - 2.0, y, stat_w + 2.0, 20.0),
-                       Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, stat_txt)
+                       Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight,
+                       _elide(fm_st, stat_txt, stat_w))
             if len(archs) == 1:
                 f_an = _ui_font(11, bold=True)
                 p.setFont(f_an)
@@ -419,24 +441,43 @@ class SidebarWindow(QWidget):
             p.setPen(QColor(138, 152, 174))
             p.drawText(QRectF(PAD, y, 30.0, 20.0), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, "核心")
             core = [str(x) for x in (arch.get("core") or []) if str(x)]
+            core_view = [c for c in (arch.get("core_view") or []) if isinstance(c, dict)]
+            if core_view:
+                core_txt = " + ".join(
+                    str(c.get("name") or "") + ("（已出）" if c.get("owned") else "")
+                    for c in core_view if str(c.get("name") or "")
+                ) or "按常见出装"
+            else:
+                core_txt = " + ".join(core) if core else "按常见出装"
             p.setFont(f_items)
             p.setPen(QColor(236, 232, 222))
             p.drawText(QRectF(PAD + 32.0, y, limit - PAD - 32.0, 20.0),
                        Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
-                       _elide(fm_items, " + ".join(core) if core else "按常见出装", limit - PAD - 32.0))
+                       _elide(fm_items, core_txt, limit - PAD - 32.0))
             y += 24.0
-            # 后续 + 鞋
-            nxt = [str(x) for x in (arch.get("next") or []) if str(x)]
+            # 下一件 / 后续 + 鞋（已出核心会标「（已出）」，并从缺的下一件开始排）
+            nxt = [str(x) for x in ((arch.get("next_view") or arch.get("next") or [])) if str(x)]
             f_next = _ui_font(10)
             p.setFont(f_lbl)
             p.setPen(QColor(138, 152, 174))
-            p.drawText(QRectF(PAD, y, 30.0, 20.0), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, "后续")
+            nx_x = PAD + 44.0
+            p.drawText(QRectF(PAD, y, 42.0, 20.0), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+                       str(arch.get("next_label") or "后续"))
             p.setFont(f_next)
             p.setPen(QColor(172, 196, 224))
-            p.drawText(QRectF(PAD + 32.0, y, limit - PAD - 32.0, 20.0),
+            p.drawText(QRectF(nx_x, y, limit - nx_x, 20.0),
                        Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
-                       _elide(QFontMetrics(f_next), " → ".join(nxt) if nxt else "—", limit - PAD - 32.0))
+                       _elide(QFontMetrics(f_next), " → ".join(nxt) if nxt else "—", limit - nx_x))
             y += 26.0
+            enemy_note = str(d.get("enemy_note") or "")
+            if enemy_note:
+                f_en = _ui_font(8.5)
+                p.setFont(f_en)
+                p.setPen(QColor(222, 176, 118))
+                p.drawText(QRectF(PAD, y - 2.0, W - PAD * 2, 18.0),
+                           Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+                           _elide(QFontMetrics(f_en), "应对 " + enemy_note, W - PAD * 2))
+                y += 18.0
             p.setPen(QPen(QColor(255, 255, 255, 20), 1.0))
             p.drawLine(QPointF(PAD, y + 2.0), QPointF(W - PAD, y + 2.0))
             y += 12.0
@@ -453,6 +494,15 @@ class SidebarWindow(QWidget):
                    Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, "本命 lift · ★联动")
         y += 22.0
         recs = [r for r in (d.get("augments") or []) if isinstance(r, dict)][:5]
+        advice = str(d.get("advice") or "")
+        if recs and advice:
+            f_adv = _ui_font(8.5)
+            p.setFont(f_adv)
+            p.setPen(QColor(156, 178, 206))
+            p.drawText(QRectF(PAD, y - 2.0, W - PAD * 2, 18.0),
+                       Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+                       _elide(QFontMetrics(f_adv), "思路：" + advice, W - PAD * 2))
+            y += 18.0
         if not recs:
             p.setFont(_ui_font(10))
             p.setPen(_MUTED)
@@ -470,7 +520,7 @@ class SidebarWindow(QWidget):
             p.drawPath(_diamond(PAD + 5.0, cy, 4.6))
             # 右侧：已选 / lift
             owned = bool(r.get("owned"))
-            right_txt = "已选 ✓" if owned else str(r.get("lift_txt") or "")
+            right_txt = "已选√" if owned else str(r.get("lift_txt") or "")
             p.setFont(f_small)
             p.setPen(_GOLD_HI if owned else _GREEN)
             rw = float(QFontMetrics(f_small).horizontalAdvance(right_txt))
@@ -513,19 +563,32 @@ class SidebarWindow(QWidget):
             p.drawText(QRectF(PAD, y, W - PAD * 2, 20.0), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
                        _elide(QFontMetrics(f_pick), txt, W - PAD * 2))
             y += 20.0
-            nxt_rows = [n for n in (d.get("next") or []) if isinstance(n, dict)]
-            if nxt_rows:
-                n0 = nxt_rows[0]
-                f_next2 = _ui_font(9.5)
-                p.setFont(f_next2)
-                p.setPen(_AMBER if n0.get("special") else QColor(190, 204, 224))
-                ntxt = "下一步：" + str(n0.get("name") or "")
+            nxt_rows = [n for n in (d.get("next") or []) if isinstance(n, dict)][:2]
+            f_next2 = _ui_font(9.5)
+            lines: list[tuple[str, bool]] = []
+            for i, n0 in enumerate(nxt_rows):
+                prefix = "下一步：" if i == 0 else "备选："
+                ntxt = prefix + str(n0.get("name") or "")
                 if n0.get("special") and n0.get("combo_title"):
                     ntxt += f"（特殊联动 · {n0.get('combo_title')}）"
+                lines.append((ntxt, bool(n0.get("special"))))
+            plan_items = [str(x) for x in (d.get("plan_items") or []) if str(x)]
+            if plan_items:
+                lines.append(("出装方向：" + " / ".join(plan_items), False))
+            if not lines:
+                y += 22.0
+            for ltxt, special in lines:
+                p.setFont(f_next2)
+                if special:
+                    p.setPen(_AMBER)
+                elif ltxt.startswith("出装方向"):
+                    p.setPen(QColor(232, 214, 176))
+                else:
+                    p.setPen(QColor(190, 204, 224))
                 p.drawText(QRectF(PAD, y, W - PAD * 2, 20.0),
                            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
-                           _elide(QFontMetrics(f_next2), ntxt, W - PAD * 2))
-            y += 22.0
+                           _elide(QFontMetrics(f_next2), ltxt, W - PAD * 2))
+                y += 22.0
 
         # ---------------- footer
         f_foot = _ui_font(8.5)

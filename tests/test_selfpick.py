@@ -363,3 +363,113 @@ def test_live_view_with_self_picks_and_champ_pool(store):
     v3 = gameinfo.build_live_view(store, _yi_snap())
     assert v3.augments == [] and v3.core_plan is None and v3.champ_augments
     assert "尚未" not in gameinfo.format_view_text(v3)
+
+
+# ------------------------------------------------- 误判修正（2026-12-17）
+def _slot_cards(ids=(1041, 2005, 2107)):
+    xs = (500, 880, 1260)
+    return [SimpleNamespace(aug_id=aid, bbox=(x, 300, 160, 30)) for aid, x in zip(ids, xs)]
+
+
+def test_partial_ocr_unrecognized_slot_is_dead_zone():
+    """只认出 2 张卡（中间那张没认出）时，点中间卡不能被算成左右邻卡。"""
+    state = {"click": True, "pos": (1060, 515)}      # 中间卡中心（100+880+80, 200+300+15）
+
+    def probe():
+        c = state["click"]
+        state["click"] = False
+        return c, state["pos"]
+
+    tr = selfpick.ClickPickTracker(probe=probe)
+    client = (100, 200, 1920, 1080)
+    off = (0, 0, 1920, 1080)
+    partial = [SimpleNamespace(aug_id=1041, bbox=(500, 300, 160, 30)),
+               SimpleNamespace(aug_id=2107, bbox=(1260, 300, 160, 30))]
+    assert tr.set_offer(partial, off, client, now=10.0) is None
+    assert tr.has_offer
+    assert len(tr._offer["cells"]) == 2             # 只有认出的 1 号、3 号卡位有点击格
+    assert all(c["slot"] in (0, 2) for c in tr._offer["cells"])
+    # 点中间那个没认出的卡位：不算选卡，也不会摊给邻卡
+    state.update(click=True, pos=(1060, 515))
+    assert tr.poll(now=10.5) is None and tr.has_offer
+    # 点认出的左卡：正常记
+    state.update(click=True, pos=(100 + 500 + 80, 515))
+    assert tr.poll(now=11.0) == 1041
+
+
+def test_click_below_cards_reroll_button_ignored():
+    """点卡面下方（重随按钮/商店区）不算选卡。"""
+    state = {"click": True, "pos": (100 + 960, 200 + 850)}
+
+    def probe():
+        c = state["click"]
+        state["click"] = False
+        return c, state["pos"]
+
+    tr = selfpick.ClickPickTracker(probe=probe)
+    assert tr.set_offer(_slot_cards(), (0, 0, 1920, 1080), (100, 200, 1920, 1080), now=10.0) is None
+    assert tr.has_offer
+    # 同一横向位置但落在卡面内（第二张卡）才命中
+    state.update(click=True, pos=(100 + 880 + 80, 200 + 300 + 15))
+    assert tr.poll(now=10.5) == 2005
+
+
+def test_stale_click_before_since_not_counted():
+    """worker 传 since=截图前余量：更早的左键（上一轮/走路点击）不再被算到本轮。"""
+    w = _FakeWatcher()
+    tr = selfpick.ClickPickTracker(watcher=w)
+    client = (100, 200, 1920, 1080)
+    off = (0, 0, 1920, 1080)
+    w.push(5.0, 680, 515)                              # 8 秒截图前的左键
+    assert tr.set_offer(_slot_cards(), off, client, now=10.0, since=8.0) is None
+    assert tr.has_offer
+    w.push(8.6, 680, 515)                              # 截图后的选卡点击
+    assert tr.poll(now=9.0) == 1041
+
+
+def test_resolved_offer_not_rebound_on_fading_ocr_then_clear_rearms():
+    """点选后卡面渐隐期间 OCR 再认出同一组卡不重新绑定；卡面消失 clear 后下一轮正常。"""
+    w = _FakeWatcher()
+    tr = selfpick.ClickPickTracker(watcher=w)
+    client = (100, 200, 1920, 1080)
+    off = (0, 0, 1920, 1080)
+    w.push(8.6, 680, 515)
+    assert tr.set_offer(_slot_cards(), off, client, now=9.0, since=7.0) == 1041
+    # 0.8 秒后 OCR 又认出同一组卡（渐隐中）→ 不建立新卡位
+    assert tr.set_offer(_slot_cards(), off, client, now=9.8, since=7.5) is None
+    assert not tr.has_offer
+    w.push(10.0, 680, 515)                             # 点选后随手点画面，不能再被记成第二次
+    assert tr.poll(now=10.2) is None
+    # 卡面消失 → clear 清空缓存点击；下一轮重新出现、新点击正常记录
+    tr.clear()
+    w.push(12.0, 680, 515)
+    assert tr.poll(now=12.1) is None
+    assert tr.set_offer(_slot_cards(), off, client, now=12.3, since=11.0) == 1041
+
+
+def test_clear_discards_pending_clicks():
+    w = _FakeWatcher()
+    tr = selfpick.ClickPickTracker(watcher=w)
+    client = (100, 200, 1920, 1080)
+    off = (0, 0, 1920, 1080)
+    w.push(9.0, 680, 515)
+    assert tr.poll(now=9.1) is None                    # 无卡位，点击暂存
+    tr.clear()                                         # 卡面消失/重置
+    assert tr.set_offer(_slot_cards(), off, client, now=9.5, since=8.0) is None
+    assert tr.has_offer
+
+
+def test_worker_remove_pick_clears_cache_and_payload(store):
+    w = HelperWorker(store, {"thresholds": {}, "overlay": {"toast_seconds": 5}, "ocr": {}}, console=False)
+    snap = _yi_snap()
+    w._record_pick(1058, "click", snap)
+    w._record_pick(1029, "click", snap)
+    w._current_cid = store.match_champion("易")
+    sb1 = w._sidebar_payload()
+    assert sb1 and [p["id"] for p in sb1["picks"]] == [1058, 1029]
+    assert w.remove_pick(1058) is True
+    assert w._self_picks == [1029]
+    assert all(int(x.get("aug_id") or 0) != 1058 for x in w._pick_log)
+    sb2 = w._sidebar_payload()
+    assert sb2 is not sb1 and [p["id"] for p in sb2["picks"]] == [1029]
+    assert w.remove_pick(1058) is False
