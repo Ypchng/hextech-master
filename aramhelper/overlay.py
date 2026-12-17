@@ -7,6 +7,8 @@
 from __future__ import annotations
 
 import ctypes
+import math
+import random
 import time
 
 from PySide6.QtCore import QObject, QPoint, QPointF, QRectF, Qt, QTimer, Signal
@@ -249,11 +251,37 @@ class OverlayWindow(QWidget):
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._tick)
         self._timer.start(300)
+        # 神卡高光时刻动画帧（仅 celebration 有效期间运行，约 30fps；其余时间不重绘）
+        self._anim = QTimer(self)
+        self._anim.setInterval(33)
+        self._anim.timeout.connect(self._anim_tick)
+
+    def _sync_anim(self) -> None:
+        cel = (self._state or {}).get("celebration")
+        now = time.time()
+        active = isinstance(cel, dict) and float(cel.get("start") or 0) <= now <= float(cel.get("until") or 0) + 0.08
+        if active:
+            if not self._anim.isActive():
+                self._anim.start()
+        elif self._anim.isActive():
+            self._anim.stop()
+
+    def _anim_tick(self) -> None:
+        st = self._state
+        if not st.get("visible"):
+            self._anim.stop()
+            return
+        cel = st.get("celebration")
+        now = time.time()
+        if not isinstance(cel, dict) or now > float(cel.get("until") or 0) + 0.08:
+            self._anim.stop()
+        self.update()
 
     # ------------------------------------------------------------------ state
     def apply_state(self, state: dict) -> None:
         if not isinstance(state, dict) or not state.get("visible"):
             self._state = {"visible": False}
+            self._anim.stop()
             if self._shown:
                 self.hide()
                 self._shown = False
@@ -267,6 +295,7 @@ class OverlayWindow(QWidget):
             self._geom = geo
             self.setGeometry(*geo)
         self._state = state
+        self._sync_anim()
         if not self._shown:
             self._shown = True
             self.show()
@@ -427,8 +456,12 @@ class OverlayWindow(QWidget):
                            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, s)
 
         # 4) 预警/提醒 toast（顶部居中；按 kind 配色：enemy 红 / combo 橙 / core 绿）
+        cel = st.get("celebration")
+        now_t = time.time()
+        cel_active = (isinstance(cel, dict) and float(cel.get("start") or 0) <= now_t
+                      <= float(cel.get("until") or 0))
         toast = st.get("toast")
-        if toast and time.time() <= float(toast.get("until") or 0):
+        if toast and now_t <= float(toast.get("until") or 0) and not cel_active:
             text = str(toast.get("text") or "")
             if text:
                 kind = str(toast.get("kind") or "enemy")
@@ -459,7 +492,263 @@ class OverlayWindow(QWidget):
                     p.drawText(QRectF(x + 14, y + 9 + i * line_h, bw - 22, line_h),
                                Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, s)
 
+        # 5) 神卡高光时刻（最后画，盖在卡面/徽章之上；不接收鼠标事件，纯视觉）
+        if cel_active:
+            self._paint_celebration(p, W, H, cel, now_t)
+
         p.end()
+
+    # ------------------------------------------------------- celebration fx
+    @staticmethod
+    def _clamp01(x: float) -> float:
+        return 0.0 if x < 0.0 else (1.0 if x > 1.0 else x)
+
+    def _paint_celebration(self, p: QPainter, W: float, H: float, cel: dict, now: float) -> None:
+        """神卡高光时刻四阶段：判定确认(0~0.15s) → 屏息(0.15~0.40s) → 爆发(0.40s~) → 余韵(末 0.38s)。"""
+        start = float(cel.get("start") or 0.0)
+        until = float(cel.get("until") or 0.0)
+        dur = float(cel.get("duration") or (until - start) or 1.3)
+        if dur <= 0.0:
+            return
+        t = now - start
+        if t < 0.0 or t > dur:
+            return
+        tier = 3 if int(cel.get("tier") or 2) >= 3 else 2
+        big = tier >= 3
+        clamp = self._clamp01
+        fade = clamp((dur - t) / 0.38)  # 余韵淡出
+        dpr = self._dpr or 1.0
+        center = cel.get("center") if isinstance(cel.get("center"), dict) else {}
+        if center:
+            ax = float(center.get("cx") or 0.0) / dpr
+            ch_ = float(center.get("h") or 0.0)
+            ay = (float(center.get("top") or 0.0) + max(ch_ * 0.5, 90.0)) / dpr
+        else:
+            ax, ay = W * 0.5, H * 0.46
+        ax = max(40.0, min(W - 40.0, ax))
+        ay = max(60.0, min(H - 60.0, ay))
+
+        def el(font: QFont, text: str, width: float) -> str:
+            return QFontMetrics(font).elidedText(str(text), Qt.TextElideMode.ElideRight, max(10, int(width)))
+
+        # ---- 屏息（0~0.40s）：轻微压暗 + 卡位聚拢环
+        if t < 0.40:
+            u = clamp(t / 0.40)
+            dim = int((38 if big else 28) * u)
+            if dim > 0:
+                p.setPen(Qt.PenStyle.NoPen)
+                p.setBrush(QColor(6, 5, 4, dim))
+                p.drawRect(QRectF(0.0, 0.0, W, H))
+            if 0.0 < u < 1.0:
+                rr = 92.0 - 34.0 * u + 18.0 * math.sin(u * math.pi)
+                alpha = int(165 * math.sin(u * math.pi) ** 0.7)
+                if alpha > 0:
+                    p.setBrush(Qt.BrushStyle.NoBrush)
+                    p.setPen(QPen(QColor(255, 214, 130, min(255, alpha)), 1.6))
+                    p.drawEllipse(QPointF(ax, ay), rr, rr)
+                    p.setPen(QPen(QColor(255, 232, 190, int(alpha * 0.55)), 1.0))
+                    p.drawEllipse(QPointF(ax, ay), rr * 0.72, rr * 0.72)
+            # 屏息阶段先亮出眉题小字（大标题留到爆发）
+            ey_alpha = int(210 * clamp((t - 0.12) / 0.20))
+            if ey_alpha > 0:
+                f_ey = _ui_font(11 if big else 10, bold=True)
+                ey = el(f_ey, str(cel.get("eyebrow") or ""), min(W - 60.0, 520.0))
+                ey_w = float(QFontMetrics(f_ey).horizontalAdvance(ey))
+                _shadow_text(p, QRectF((W - ey_w) / 2.0, max(46.0, ay - 150.0), ey_w + 4.0, 24.0),
+                             Qt.AlignmentFlag.AlignCenter, ey,
+                             QColor(255, 222, 150, min(255, ey_alpha)))
+
+        tp = t - 0.40
+        if tp < 0.0:
+            return
+        eo = clamp(tp / 0.42)
+        ring_ease = 1.0 - (1.0 - eo) ** 3
+
+        # 1) 屏幕四周边缘光（T3 更亮更宽）
+        edge_a = int((175 if big else 115) * clamp(tp / 0.12) * fade * (0.86 + 0.14 * math.sin(t * 17.0)))
+        if edge_a > 4:
+            hgt = 110.0 if big else 78.0
+            for (x1, y1, x2, y2, rect) in (
+                (0.0, 0.0, 0.0, hgt, QRectF(0.0, 0.0, W, hgt)),
+                (0.0, H, 0.0, H - hgt, QRectF(0.0, H - hgt, W, hgt)),
+                (0.0, 0.0, hgt, 0.0, QRectF(0.0, 0.0, hgt, H)),
+                (W, 0.0, W - hgt, 0.0, QRectF(W - hgt, 0.0, hgt, H)),
+            ):
+                g = QLinearGradient(x1, y1, x2, y2)
+                g.setColorAt(0.0, QColor(255, 198, 96, min(255, edge_a)))
+                g.setColorAt(0.42, QColor(255, 168, 70, int(edge_a * 0.35)))
+                g.setColorAt(1.0, QColor(255, 150, 60, 0))
+                p.setPen(Qt.PenStyle.NoPen)
+                p.setBrush(QBrush(g))
+                p.drawRect(rect)
+
+        # 2) 卡位扩散环 + 中心星芒
+        for k in range(2 if big else 1):
+            u = clamp((tp - k * 0.10) / 0.55)
+            if u <= 0.0:
+                continue
+            rp = 1.0 - (1.0 - u) ** 3
+            rr = (34.0 if big else 28.0) + (250.0 if big else 175.0) * rp
+            ra = int((190 if big else 150) * (1.0 - rp) ** 1.4 * fade)
+            if ra <= 2:
+                continue
+            p.setBrush(Qt.BrushStyle.NoBrush)
+            p.setPen(QPen(QColor(255, 214, 130, min(255, ra)), 2.4 if k == 0 else 1.3))
+            p.drawEllipse(QPointF(ax, ay), rr, rr)
+        star_u = clamp(tp / 0.22)
+        star_e = 1.0 - (1.0 - star_u) ** 3
+        star_r = (40.0 if big else 28.0) * (0.55 + 0.45 * star_e)
+        sa = int((230 if big else 190) * fade * clamp(tp / 0.08))
+        if sa > 2:
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(QColor(255, 204, 112, min(255, int(sa * 0.28))))
+            p.drawPath(_star_path(ax, ay, star_r * 1.75, star_r * 0.38))
+            p.setBrush(QColor(255, 236, 186, min(255, sa)))
+            p.drawPath(_star_path(ax, ay, star_r, star_r * 0.22))
+
+        # 3) 粒子（确定性伪随机：同一张卡每帧轨迹一致）
+        rnd = random.Random(int(cel.get("aug_id") or 0) * 97 + tier * 13 + 5)
+        n = 34 if big else 17
+        u_p = clamp((tp - 0.02) / (0.95 if big else 0.72))
+        if 0.0 < u_p < 1.0 and fade > 0.02:
+            pa = (1.0 - u_p) ** 1.25 * fade
+            p.setPen(Qt.PenStyle.NoPen)
+            for i in range(n):
+                ang = rnd.uniform(0.0, math.pi * 2.0)
+                spd = rnd.uniform(90.0, 330.0 if big else 250.0)
+                size = rnd.uniform(1.8, 4.6 if big else 3.8)
+                drift = rnd.uniform(-0.25, 0.25)
+                life_off = rnd.uniform(0.0, 0.10)
+                uu = clamp((u_p - life_off) / (1.0 - life_off))
+                if uu <= 0.0:
+                    continue
+                dist = spd * (1.0 - math.exp(-3.4 * uu)) / 3.4
+                ang2 = ang + drift * uu
+                px = ax + math.cos(ang2) * dist
+                py = ay + math.sin(ang2) * dist + 26.0 * uu * uu
+                al = int(245 * pa * (1.0 - uu * 0.35))
+                if al <= 3:
+                    continue
+                col = (255, 214, 120) if i % 3 else (255, 246, 220)
+                if big and i % 5 == 0:
+                    col = (255, 172, 92)
+                p.setBrush(QColor(col[0], col[1], col[2], min(255, al)))
+                if i % 4 == 0:
+                    p.drawPath(_star_path(px, py, size * 2.1, size * 0.6))
+                else:
+                    p.drawEllipse(QPointF(px, py), size, size)
+
+        # 4) 落章标题牌（出现时带回弹放大）
+        back_c1 = 1.70158
+        back_c3 = back_c1 + 1.0
+        u_pl = clamp(tp / 0.26)
+        b = u_pl - 1.0
+        over = 1.0 + back_c3 * b ** 3 + back_c1 * b ** 2
+        scale = 0.84 + (0.18 if big else 0.16) * over
+        alpha_pl = int(255 * clamp(tp / 0.09) * fade)
+        if alpha_pl <= 2:
+            return
+        prog = cel.get("progress") if isinstance(cel.get("progress"), dict) else None
+        pw = min(W - 56.0, 660.0 if big else 600.0)
+        ph = (156.0 if prog else 134.0) if big else (150.0 if prog else 128.0)
+        pcx = W * 0.5
+        pcy = max(ph * 0.5 + 22.0, min(H - ph * 0.5 - 40.0, ay - 172.0 - (8.0 if big else 0.0)))
+
+        p.save()
+        p.translate(pcx, pcy)
+        p.scale(scale, scale)
+        p.translate(-pcx, -pcy)
+        pr = QRectF(pcx - pw / 2.0, pcy - ph / 2.0, pw, ph)
+        if big:
+            p.setPen(QPen(QColor(255, 196, 96, int(alpha_pl * 0.26)), 7.0))
+            p.setBrush(Qt.BrushStyle.NoBrush)
+            p.drawPath(_rrect_path(pr.x(), pr.y(), pr.width(), pr.height(), 16.0))
+        g = QLinearGradient(pr.x(), pr.y(), pr.x(), pr.y() + pr.height())
+        g.setColorAt(0.0, QColor(46, 34, 16, int(alpha_pl * 0.93)))
+        g.setColorAt(0.5, QColor(20, 16, 10, int(alpha_pl * 0.92)))
+        g.setColorAt(1.0, QColor(11, 10, 8, int(alpha_pl * 0.90)))
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QBrush(g))
+        p.drawPath(_rrect_path(pr.x(), pr.y(), pr.width(), pr.height(), 14.0))
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.setPen(QPen(QColor(255, 214, 130, int(alpha_pl * 0.88)), 1.5))
+        p.drawPath(_rrect_path(pr.x(), pr.y(), pr.width(), pr.height(), 14.0))
+        # 高光扫过
+        sweep = clamp((tp - 0.10) / 0.42)
+        if sweep < 1.0:
+            sx = pr.x() - 120.0 + (pr.width() + 240.0) * sweep
+            gs = QLinearGradient(sx - 60.0, 0.0, sx + 60.0, 0.0)
+            gs.setColorAt(0.0, QColor(255, 236, 190, 0))
+            gs.setColorAt(0.5, QColor(255, 236, 190, int(alpha_pl * 0.22)))
+            gs.setColorAt(1.0, QColor(255, 236, 190, 0))
+            p.save()
+            p.setClipPath(_rrect_path(pr.x(), pr.y(), pr.width(), pr.height(), 14.0))
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(QBrush(gs))
+            p.drawRect(QRectF(sx - 70.0, pr.y(), 140.0, pr.height()))
+            p.restore()
+
+        tw_avail = pr.width() - 44.0
+        align_c = Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter
+        # 眉题
+        eyebrow = str(cel.get("eyebrow") or "")
+        if eyebrow:
+            f_eb = _ui_font(10.5, bold=True)
+            p.setFont(f_eb)
+            p.setPen(QColor(255, 190, 92, alpha_pl))
+            p.drawText(QRectF(pr.x(), pr.y() + 10.0, pr.width(), 18.0), align_c,
+                       el(f_eb, eyebrow, tw_avail))
+        # 大标题
+        f_hd = _ui_font(25 if big else 22, bold=True)
+        head = str(cel.get("headline") or "")
+        hd_rect = QRectF(pr.x() + 12.0, pr.y() + 29.0, pr.width() - 24.0, 40.0)
+        p.setFont(f_hd)
+        head_s = el(f_hd, head, tw_avail)
+        p.setPen(QColor(0, 0, 0, int(alpha_pl * 0.72)))
+        p.drawText(hd_rect.translated(0.0, 1.8), align_c, head_s)
+        p.setPen(QColor(255, 236, 190, alpha_pl))
+        p.drawText(hd_rect, align_c, head_s)
+        # 副标题
+        f_sb = _ui_font(9.8)
+        p.setFont(f_sb)
+        p.setPen(QColor(220, 208, 188, alpha_pl))
+        p.drawText(QRectF(pr.x() + 16.0, pr.y() + 70.0, pr.width() - 32.0, 18.0), align_c,
+                   el(f_sb, str(cel.get("sub") or ""), tw_avail))
+        # 点评
+        f_pr = _ui_font(11.2, bold=True)
+        p.setFont(f_pr)
+        p.setPen(QColor(255, 210, 124, alpha_pl))
+        p.drawText(QRectF(pr.x() + 16.0, pr.y() + 90.0, pr.width() - 32.0, 20.0), align_c,
+                   el(f_pr, str(cel.get("praise") or ""), tw_avail))
+        # 联动进度槽（若这张牌参与特殊联动）
+        if prog:
+            by = pr.y() + pr.height() - 27.0
+            btitle = str(prog.get("title") or "特殊联动")
+            if prog.get("complete"):
+                ptxt = f"特殊联动 {btitle} 已成型"
+            else:
+                miss = prog.get("missing") or []
+                ptxt = (f"联动 {btitle} {int(prog.get('have') or 0)}/{int(prog.get('need') or 2)}"
+                        f" · 差 {miss[0] if miss else '搭档'}")
+            f_pg = _ui_font(8.5, bold=True)
+            p.setFont(f_pg)
+            p.setPen(QColor(240, 220, 180, int(alpha_pl * 0.92)))
+            p.drawText(QRectF(pr.x() + 24.0, by - 15.0, pr.width() - 48.0, 14.0),
+                       Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+                       el(f_pg, ptxt, pr.width() - 48.0))
+            bar = QRectF(pr.x() + 24.0, by + 2.0, pr.width() - 48.0, 7.0)
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(QColor(255, 255, 255, int(alpha_pl * 0.14)))
+            p.drawPath(_rrect_path(bar.x(), bar.y(), bar.width(), bar.height(), 3.5))
+            frac = clamp(float(prog.get("filled") or 0.0)) * clamp(tp / 0.55)
+            if frac > 0.0:
+                fw = max(3.0, bar.width() * frac)
+                gb = QLinearGradient(bar.x(), 0.0, bar.x() + bar.width(), 0.0)
+                gb.setColorAt(0.0, QColor(255, 182, 80, alpha_pl))
+                gb.setColorAt(1.0, QColor(255, 232, 160, alpha_pl))
+                p.setBrush(QBrush(gb))
+                p.drawPath(_rrect_path(bar.x(), bar.y(), fw, bar.height(), 3.5))
+        p.restore()
 
     # ---------------------------------------------------------- archetypes panel
     def _paint_archetypes(self, p: QPainter, W: float, H: float, data: dict) -> None:

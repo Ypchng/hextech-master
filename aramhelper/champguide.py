@@ -482,6 +482,14 @@ def build_sidebar(store: DataStore, cfg: dict | None, champion_id: int | None,
         if a is not None:
             pick_rows.append({"id": aid, "name": a.name, "rarity": a.rarity})
 
+    summary: dict = {}
+    if pick_ids:
+        try:
+            from . import celebrate
+            summary = celebrate.run_summary(store, kb, champion_id, pick_ids, cfg, syn=syn)
+        except Exception:
+            summary = {}
+
     return {
         "champion": ch.name,
         "title": ch.title,
@@ -496,6 +504,7 @@ def build_sidebar(store: DataStore, cfg: dict | None, champion_id: int | None,
         "next": next_rows,
         "plan_items": plan_items,
         "picks": pick_rows,
+        "run_summary": summary,
         "combo": ({
             "title": primary_combo.get("title") or "",
             "names": list(primary_combo.get("names") or []),

@@ -108,6 +108,8 @@ def test_style_preview_and_settings_save(win, monkeypatch, tmp_path):
     s.cb_notes.setChecked(False)
     s.cb_penalty.setChecked(True)
     s.cb_overlay.setChecked(True)
+    s.cb_celebration.setChecked(True)
+    s.cb_celebration_sound.setChecked(False)
     s.sp_toast.setValue(9)
     s.sp_arch.setValue(2)
     s.sp_reroll.setValue(-2.0)
@@ -118,6 +120,9 @@ def test_style_preview_and_settings_save(win, monkeypatch, tmp_path):
     assert win.cfg["archetypes"]["max"] == 2
     assert win.cfg["knowledge"]["card_notes"] is False
     assert win.cfg["overlay"]["toast_seconds"] == 9
+    assert win.cfg["celebration"]["enabled"] is True
+    assert win.cfg["celebration"]["sound"] is False
+    assert s.cb_celebration.toolTip() and s.cb_celebration_sound.toolTip()
     assert win.cfg["thresholds"]["reroll_if_best_below"] == pytest.approx(-0.02)
     assert "已保存" in s.save_hint.text()
 
@@ -128,6 +133,7 @@ def test_style_preview_and_settings_save(win, monkeypatch, tmp_path):
     # 重新载入控件值应反映配置
     s.load_values()
     assert s.cb_overlay.isChecked() is False and s.sp_toast.value() == 9
+    assert s.cb_celebration.isChecked() is True and s.cb_celebration_sound.isChecked() is False
 
 
 def test_config_roundtrip(tmp_path):

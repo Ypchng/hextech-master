@@ -11,6 +11,7 @@ import time
 from . import archetypes as arch_mod
 from . import build as build_mod
 from . import capture, champguide, chat, coreplan, knowledge, liveclient, ocr, rating, selfpick, vision, winapi
+from . import celebrate
 from . import draft as draft_mod
 from .data import DataStore
 from .lcu import LcuClient, parse_select_state
@@ -65,6 +66,7 @@ class HelperWorker(threading.Thread):
         self._offer_active = False      # 当前是否正显示一轮三选一
         self._offers_done = 0           # 本局已结束的三选一轮数（0 起，即当前轮次索引）
         self._toast: dict | None = None
+        self._celebration: dict | None = None       # 神卡高光时刻（落章动画，≤1.65s）
         self._build_lines: list[str] = []
         self._arch_cache: dict[int, dict | None] = {}   # 英雄 id -> 流派浮窗状态
         self._arch_logged: set[int] = set()
@@ -128,6 +130,7 @@ class HelperWorker(threading.Thread):
         self._offer_active = False
         self._offers_done = 0
         self._toast = None
+        self._celebration = None
         self._build_lines = []
         self._arch_cache.clear()
         self._arch_logged.clear()
@@ -228,6 +231,10 @@ class HelperWorker(threading.Thread):
         toast = self._toast if (self._toast and now < float(self._toast.get("until") or 0)) else None
         if self._toast and toast is None:
             self._toast = None
+        cel = self._celebration
+        if cel is not None and now > float(cel.get("until") or 0):
+            self._celebration = None
+            cel = None
         state = {
             "visible": True,
             "rect": win.client_rect,
@@ -237,6 +244,7 @@ class HelperWorker(threading.Thread):
             "build_lines": list(self._build_lines),
             "sidebar": self._sidebar_payload(),
             "toast": toast,
+            "celebration": cel,
         }
         self._visible = True
         self._visible_kind = "game"
@@ -371,6 +379,7 @@ class HelperWorker(threading.Thread):
         aug = self.store.augment(aid)
         if aug is None:
             return
+        before_picks = list(self._self_picks)
         self._self_picks.append(aid)
         self._pick_log.append({"aug_id": aid, "source": source, "at": time.time()})
         self._cards_sig = None              # 已选变了 → 下一轮卡面重算
@@ -404,6 +413,41 @@ class HelperWorker(threading.Thread):
                 txt = (f"{hype}｜" if hype else "") + f"组合成型：{' + '.join(combo['names'])} → {combo['title']}"
                 self._toast_now(txt, "combo")
                 self._print(txt)
+        self._maybe_celebrate(cid or self._current_cid, aid, before_picks)
+
+    def _maybe_celebrate(self, cid: int | None, aid: int, before_picks: list[int]) -> None:
+        """本次选卡达到神卡线（T2 命定 / T3 封神）→ 生成高光时刻并播放提示音。"""
+        try:
+            kb = knowledge.get_kb()
+        except Exception:
+            kb = None
+        cel = None
+        try:
+            cel = celebrate.classify_pick(self.store, kb, cid, aid, picks_before=before_picks, cfg=self.cfg)
+        except Exception as exc:
+            self._err("celebrate", exc)
+        if not cel:
+            return
+        now = time.time()
+        cel = dict(cel)
+        cel["start"] = now
+        cel["until"] = now + float(cel.get("duration") or 1.3)
+        badge = next((b for b in self._cards_badges if int(b.get("aug_id") or 0) == aid), None)
+        if badge is not None:
+            cel["center"] = {
+                "cx": float(badge.get("cx") or 0.0), "top": float(badge.get("top") or 0.0),
+                "w": float(badge.get("w") or 0.0), "h": float(badge.get("h") or 0.0),
+            }
+        self._celebration = cel
+        ov = self.cfg.get("overlay") or {}
+        cel_cfg = self.cfg.get("celebration") or {}
+        sound_on = bool(cel_cfg.get("sound", True)) and bool(ov.get("enabled", True))
+        try:
+            if sound_on:
+                celebrate.play_cue(int(cel.get("tier") or 2), enabled=True)
+        except Exception:
+            pass
+        self._print(f"高光时刻 T{cel.get('tier')}: {cel.get('eyebrow')} · {cel.get('headline')}（{cel.get('sub')}）")
 
     def remove_pick(self, aug_id: int) -> bool:
         """手动纠正：移除被误记为「已选」的海克斯（主页面对局实时里点 ✕ 调用）。"""
@@ -417,6 +461,8 @@ class HelperWorker(threading.Thread):
         self._pick_log = [x for x in self._pick_log if int(x.get("aug_id") or 0) != aid]
         self._cards_sig = None
         self._cards_badges = [b for b in self._cards_badges if int(b.get("aug_id") or 0) != aid]
+        if self._celebration is not None and int(self._celebration.get("aug_id") or 0) == aid:
+            self._celebration = None
         self._sidebar_cache = None
         aug = self.store.augment(aid)
         self._print(f"手动移除已选: {aug.name if aug is not None else aid}")
@@ -534,7 +580,8 @@ class HelperWorker(threading.Thread):
                 text, kind = f"#{r.rank} {fmt_pct(r.score)}", "low"
             else:
                 text, kind = f"#{r.rank} {fmt_pct(r.score)}", "second"
-            badge = {"cx": cx, "top": top, "text": text, "kind": kind, "aug_id": m.aug_id}
+            badge = {"cx": cx, "top": top, "w": bw, "h": _bh, "text": text, "kind": kind,
+                     "aug_id": m.aug_id}
             note = kb.card_note(cid, m.aug_id) if (kb is not None and cid) else None
             if r.combo:
                 short = str(r.combo.get("short") or r.combo.get("title") or "特殊联动")

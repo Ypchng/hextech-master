@@ -165,6 +165,11 @@ class SidebarWindow(QWidget):
         n = min(5, len(recs))
         picks = d.get("picks") or []
         h = 10 + 40 + 78
+        sm = d.get("run_summary") or {}
+        if isinstance(sm, dict) and sm.get("title"):
+            h += 26
+            if sm.get("combos"):
+                h += 18
         if archs:
             if len(archs) > 1:
                 h += 32
@@ -383,6 +388,61 @@ class SidebarWindow(QWidget):
         p.drawText(sub_rect, Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
                    _elide(QFontMetrics(_ui_font(9)), str(d.get("hype_sub") or ""), sub_rect.width()))
         y += 78.0
+
+        # ---------------- 本局高光（神卡次数 / 本命收益合计 / 称号 / 联动进度）
+        summary = d.get("run_summary") or {}
+        if isinstance(summary, dict) and summary.get("title"):
+            box = QRectF(PAD, y, W - PAD * 2, 22.0)
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(QColor(44, 34, 18, 196))
+            p.drawPath(_rrect(box.x(), box.y(), box.width(), box.height(), 8.0))
+            p.setBrush(Qt.BrushStyle.NoBrush)
+            p.setPen(QPen(QColor(214, 176, 102, 86), 1.0))
+            p.drawPath(_rrect(box.x(), box.y(), box.width(), box.height(), 8.0))
+            f_lbl = _ui_font(9, bold=True)
+            label = "本局高光"
+            lw = float(QFontMetrics(f_lbl).horizontalAdvance(label))
+            p.setFont(f_lbl)
+            p.setPen(_GOLD_HI)
+            p.drawText(QRectF(box.x() + 8.0, box.y(), lw + 2.0, box.height()),
+                       Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, label)
+            parts: list[str] = []
+            t3n = int(summary.get("t3") or 0)
+            t2n = int(summary.get("t2") or 0)
+            if t3n:
+                parts.append(f"封神 ×{t3n}")
+            if t2n:
+                parts.append(f"命定 ×{t2n}")
+            parts.append(f"欧气 {summary.get('luck_txt') or '+0.0%'}")
+            if summary.get("title"):
+                parts.append(str(summary.get("title")))
+            val = " · ".join(parts)
+            f_val = _ui_font(9)
+            fxv = box.x() + 8.0 + lw + 8.0
+            fw_avail = box.width() - (8.0 + lw + 8.0) - 8.0
+            p.setFont(f_val)
+            p.setPen(QColor(255, 232, 190))
+            p.drawText(QRectF(fxv, box.y(), fw_avail, box.height()),
+                       Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+                       _elide(QFontMetrics(f_val), val, fw_avail))
+            y += 26.0
+            combos_rows = [c for c in (summary.get("combos") or []) if isinstance(c, dict)]
+            if combos_rows:
+                c0 = combos_rows[0]
+                ctitle = str(c0.get("title") or "特殊联动")
+                if c0.get("complete"):
+                    ctxt = f"联动 · {ctitle} 已成型（{' + '.join(str(x) for x in (c0.get('names') or []))}）"
+                else:
+                    miss = c0.get("missing") or []
+                    miss_txt = str(miss[0]) if miss else "搭档"
+                    ctxt = f"联动 · {ctitle} {int(c0.get('have') or 0)}/{int(c0.get('need') or 2)}，差 {miss_txt}"
+                f_c = _ui_font(8.5)
+                p.setFont(f_c)
+                p.setPen(_AMBER)
+                p.drawText(QRectF(PAD + 8.0, y, W - PAD * 2 - 8.0, 18.0),
+                           Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+                           _elide(QFontMetrics(f_c), ctxt, W - PAD * 2 - 8.0))
+                y += 18.0
 
         archs = [a for a in (d.get("archs") or []) if isinstance(a, dict)]
         if archs:
