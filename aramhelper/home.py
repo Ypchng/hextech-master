@@ -14,8 +14,9 @@ import threading
 import time
 from pathlib import Path
 
-from PySide6.QtCore import QPointF, QSize, Qt, QTimer, QUrl, Signal
-from PySide6.QtGui import QColor, QDesktopServices, QFont, QIcon, QLinearGradient, QPainter, QPainterPath, QPixmap, QRadialGradient
+from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer, QUrl, Signal
+from PySide6.QtGui import (QColor, QDesktopServices, QFont, QIcon, QLinearGradient, QPainter, QPainterPath,
+                           QPen, QPixmap, QRadialGradient)
 from PySide6.QtWidgets import (
     QApplication, QButtonGroup, QCheckBox, QDialog, QDoubleSpinBox, QFrame, QGridLayout,
     QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QMenu,
@@ -30,6 +31,7 @@ from . import gameinfo, knowledge, liveclient, rating, synergy
 from . import __version__ as APP_VERSION
 from . import preflight as preflight_mod
 from . import updater
+from . import theme
 from .config import load_config, save_config
 from .data import DataStore
 from .overlay import OverlayBridge, OverlayWindow, _app_icon, _ui_font
@@ -178,13 +180,121 @@ QPushButton[role="chip"]:checked {{
 }}
 QToolTip {{ background: #0c2230; color: {C_TEXT}; border: 1px solid rgba(111,230,214,0.35); padding: 5px 8px; }}
 """
+# 「海克斯金（LOL 风格）」：深海克斯蓝底 + 金色描边/CTA + 海克斯青点缀（更方正的金属面板）
+QSS_LOL = """
+QWidget { color: #f0e6d2; font-size: 13px; }
+QMainWindow { background: #010a13; }
+QWidget#root { background: transparent; }
+QWidget#sidebar { background: rgba(1, 10, 19, 0.84); border-right: 1px solid rgba(200, 170, 110, 0.22); }
+QLabel#brandTitle { color: #f0e6d2; font-size: 14px; font-weight: 800; letter-spacing: 1px; }
+QLabel#brandSub { color: #8c7a53; font-size: 11px; }
+QLabel#pageTitle { font-size: 26px; font-weight: 800; color: #f0e6d2; letter-spacing: 1px; }
+QLabel#pageSub { color: #a09b8c; font-size: 13px; }
+QLabel#eyebrow { color: #c8aa6e; font-size: 10px; font-weight: 700; letter-spacing: 3px; }
+QPushButton#navBtn {
+    text-align: left; padding: 10px 14px; border-radius: 6px;
+    background: transparent; color: #a09b8c; border: 1px solid transparent; font-size: 13.5px;
+}
+QPushButton#navBtn:hover { background: rgba(200, 170, 110, 0.08); color: #f0e6d2; }
+QPushButton#navBtn:checked {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 rgba(200, 170, 110, 0.26), stop:1 rgba(10, 200, 185, 0.08));
+    color: #f0e6d2; border: 1px solid rgba(200, 170, 110, 0.55); font-weight: 700;
+}
+QFrame#card, QFrame#panel {
+    background: qlineargradient(x1:0, y1:0, x2:0.35, y2:1, stop:0 rgba(18, 36, 62, 0.92), stop:1 rgba(8, 18, 34, 0.92));
+    border: 1px solid rgba(120, 90, 40, 0.72); border-radius: 10px;
+}
+QFrame#cardHi {
+    background: qlineargradient(x1:0, y1:0, x2:0.4, y2:1, stop:0 rgba(200, 170, 110, 0.16), stop:1 rgba(10, 200, 185, 0.07));
+    border: 1px solid rgba(200, 170, 110, 0.50); border-radius: 10px;
+}
+QFrame#comboCard {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 rgba(200, 170, 110, 0.14), stop:1 rgba(10, 200, 185, 0.08));
+    border: 1px solid rgba(200, 170, 110, 0.48); border-radius: 10px;
+}
+QFrame#updateCard {
+    background: rgba(200, 170, 110, 0.10); border: 1px solid rgba(200, 170, 110, 0.48); border-radius: 10px;
+}
+QFrame#champBanner { border-radius: 12px; background: #0a1b2e; }
+QFrame#archCard { background: rgba(12, 26, 46, 0.85); border: 1px solid rgba(120, 90, 40, 0.55); border-radius: 8px; }
+QFrame#archCard[weak="true"] { border: 1px solid rgba(232, 64, 87, 0.45); background: rgba(232, 64, 87, 0.06); }
+QFrame#noteCard { background: rgba(12, 26, 46, 0.85); border: 1px solid rgba(120, 90, 40, 0.50); border-radius: 8px; }
+QFrame#statTile { background: rgba(10, 20, 40, 0.75); border: 1px solid rgba(120, 90, 40, 0.55); border-radius: 6px; }
+QLabel#sectionTitle { font-size: 15px; font-weight: 800; color: #e8d5a8; letter-spacing: 0.5px; }
+QLabel#muted { color: #a09b8c; font-size: 13px; }
+QLabel#dim { color: #6f6a5c; font-size: 12px; }
+QFrame[row="true"] { background: transparent; border-radius: 6px; }
+QFrame[row="true"]:hover { background: rgba(200, 170, 110, 0.10); }
+QPushButton[role="primary"] {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #e0c27f, stop:0.5 #c8aa6e, stop:1 #8a6a2e);
+    color: #0a1428; border: 1px solid #785a28; border-radius: 6px;
+    padding: 9px 22px; font-weight: 800; font-size: 13.5px;
+}
+QPushButton[role="primary"]:hover {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #f0d795, stop:0.5 #d9bd82, stop:1 #a07d3c);
+}
+QPushButton[role="primary"]:disabled { background: rgba(200, 170, 110, 0.12); color: #5f5847; border-color: rgba(120, 90, 40, 0.35); }
+QPushButton[role="secondary"] {
+    background: rgba(10, 20, 40, 0.85); color: #cdbe91; border: 1px solid rgba(200, 170, 110, 0.45); border-radius: 6px;
+    padding: 9px 20px; font-size: 13.5px;
+}
+QPushButton[role="secondary"]:hover { background: rgba(200, 170, 110, 0.16); border-color: #c8aa6e; color: #f0e6d2; }
+QPushButton[role="secondary"]:disabled { color: #5f5847; border-color: rgba(120, 90, 40, 0.28); }
+QPushButton[role="ghost"] {
+    background: rgba(200, 170, 110, 0.08); color: #cdbe91; border: 1px solid rgba(200, 170, 110, 0.30); border-radius: 14px;
+    padding: 6px 14px; font-size: 12px;
+}
+QPushButton[role="ghost"]:hover { background: rgba(200, 170, 110, 0.16); color: #f0e6d2; border-color: rgba(200, 170, 110, 0.60); }
+QPushButton[role="ghost"]:checked { background: rgba(200, 170, 110, 0.22); color: #f0e6d2; border: 1px solid #c8aa6e; font-weight: 700; }
+QLineEdit {
+    background: rgba(10, 20, 40, 0.9); border: 1px solid rgba(120, 90, 40, 0.7); border-radius: 6px;
+    padding: 8px 14px; color: #f0e6d2; selection-background-color: rgba(200, 170, 110, 0.45);
+}
+QLineEdit:focus { border: 1px solid #c8aa6e; background: rgba(14, 28, 52, 0.95); }
+QListWidget { background: transparent; border: none; outline: 0; }
+QListWidget::item { border-radius: 6px; margin: 1px 0px; }
+QListWidget::item:hover { background: rgba(200, 170, 110, 0.08); }
+QListWidget::item:selected { background: rgba(200, 170, 110, 0.20); color: #f0e6d2; }
+QScrollArea { background: transparent; border: none; }
+QWidget#scrollBody { background: transparent; }
+QScrollBar:vertical { background: transparent; width: 8px; margin: 2px; }
+QScrollBar::handle:vertical { background: rgba(200, 170, 110, 0.28); border-radius: 4px; min-height: 30px; }
+QScrollBar::handle:vertical:hover { background: rgba(200, 170, 110, 0.55); }
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0px; }
+QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: transparent; }
+QCheckBox { spacing: 9px; color: #d9cfb8; }
+QCheckBox::indicator { width: 17px; height: 17px; border-radius: 3px; border: 1px solid rgba(200, 170, 110, 0.55); background: rgba(10, 20, 40, 0.85); }
+QCheckBox::indicator:hover { border-color: #c8aa6e; }
+QCheckBox::indicator:checked { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #e0c27f, stop:1 #a07d3c); border-color: #785a28; }
+QSpinBox, QDoubleSpinBox, QComboBox {
+    background: rgba(10, 20, 40, 0.9); border: 1px solid rgba(120, 90, 40, 0.7); border-radius: 6px;
+    padding: 5px 10px; color: #f0e6d2; min-width: 80px;
+}
+QSpinBox::up-button, QDoubleSpinBox::up-button, QSpinBox::down-button, QDoubleSpinBox::down-button {
+    width: 16px; background: rgba(200, 170, 110, 0.10); border: none;
+}
+QFrame#styleCard { background: rgba(10, 20, 40, 0.55); border: 2px solid rgba(120, 90, 40, 0.45); border-radius: 10px; }
+QFrame#styleCard[selected="true"] { border: 2px solid #c8aa6e; background: rgba(200, 170, 110, 0.10); }
+QPushButton[role="chip"] {
+    background: rgba(200, 170, 110, 0.08); color: #cdbe91; border: 1px solid rgba(200, 170, 110, 0.30); border-radius: 6px;
+    padding: 5px 8px; font-size: 12px;
+}
+QPushButton[role="chip"]:hover { background: rgba(200, 170, 110, 0.16); color: #f0e6d2; }
+QPushButton[role="chip"]:checked { background: rgba(200, 170, 110, 0.22); color: #f0e6d2; border: 1px solid #c8aa6e; font-weight: 700; }
+QToolTip { background: #0a1428; color: #f0e6d2; border: 1px solid #785a28; padding: 5px 8px; }
+"""
+
+
+def main_qss() -> str:
+    """当前界面主题的主样式（极光玻璃 / 海克斯金 LOL）。"""
+    return QSS_LOL if theme.is_lol() else QSS
 
 
 # ------------------------------------------------------------------ helpers
 def _sep() -> QFrame:
     f = QFrame()
     f.setFixedHeight(1)
-    f.setStyleSheet("background: #163648; border: none;")
+    f.setStyleSheet(theme.sep_css())
     return f
 
 
@@ -201,7 +311,7 @@ def _label(text: str = "", *, name: str | None = None, color: str | None = None,
     if bold:
         css.append("font-weight:700;")
     if css:
-        lab.setStyleSheet("".join(css))
+        lab.setStyleSheet(theme.tint_str("".join(css)))
     lab.setWordWrap(wrap)
     return lab
 
@@ -214,10 +324,10 @@ def _eyebrow(text: str) -> QLabel:
 
 def _chip(text: str, color: str, bg: str) -> QLabel:
     lab = QLabel(text)
-    lab.setStyleSheet(
+    lab.setStyleSheet(theme.tint_str(
         f"color:{color}; background:{bg}; border:1px solid {color};"
         "border-radius:8px; padding:1px 8px; font-size:11px; font-weight:600;"
-    )
+    ))
     lab.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
     return lab
 
@@ -232,21 +342,21 @@ def _row_widget(title: str, right: str = "", dot_color: str | None = None,
     w = QWidget()
     w.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
     w.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
-    w.setStyleSheet("background: transparent;")
+    w.setStyleSheet(theme.tint_str("background: transparent;"))
     lay = QHBoxLayout(w)
     lay.setContentsMargins(12, 7, 12, 7)
     lay.setSpacing(8)
     if dot_color:
         d = QLabel("◆")
-        d.setStyleSheet(f"color:{dot_color}; font-size:10px; background:transparent;")
+        d.setStyleSheet(theme.tint_str(f"color:{dot_color}; font-size:10px; background:transparent;"))
         d.setFixedWidth(12)
         lay.addWidget(d)
     t = QLabel(title)
-    t.setStyleSheet(f"color:{C_TEXT}; font-size:13px; background:transparent;")
+    t.setStyleSheet(theme.tint_str(f"color:{C_TEXT}; font-size:13px; background:transparent;"))
     lay.addWidget(t, 1)
     if right:
         r = QLabel(right)
-        r.setStyleSheet(f"color:{right_color or C_MUTED}; font-size:12px; background:transparent;")
+        r.setStyleSheet(theme.tint_str(f"color:{right_color or C_MUTED}; font-size:12px; background:transparent;"))
         lay.addWidget(r, 0, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
     return w
 
@@ -269,7 +379,7 @@ class ClickRow(QFrame):
         css = f"color:{color}; background:transparent; font-size:13px;"
         if bold:
             css += "font-weight:700;"
-        lab.setStyleSheet(css)
+        lab.setStyleSheet(theme.tint_str(css))
         if width:
             lab.setFixedWidth(width)
         al = (Qt.AlignmentFlag.AlignRight if align_right else Qt.AlignmentFlag.AlignLeft) | Qt.AlignmentFlag.AlignVCenter
@@ -284,15 +394,15 @@ class ClickRow(QFrame):
 
 def _stat_line(name: str, value: str, color: str = C_TEXT) -> QWidget:
     w = QWidget()
-    w.setStyleSheet("background: transparent;")
+    w.setStyleSheet(theme.tint_str("background: transparent;"))
     lay = QHBoxLayout(w)
     lay.setContentsMargins(0, 0, 0, 0)
     lay.setSpacing(8)
     n = QLabel(name)
-    n.setStyleSheet(f"color:{C_MUTED}; font-size:12px; background:transparent;")
+    n.setStyleSheet(theme.tint_str(f"color:{C_MUTED}; font-size:12px; background:transparent;"))
     n.setFixedWidth(86)
     v = QLabel(value)
-    v.setStyleSheet(f"color:{color}; font-size:12px; background:transparent;")
+    v.setStyleSheet(theme.tint_str(f"color:{color}; font-size:12px; background:transparent;"))
     v.setWordWrap(True)
     lay.addWidget(n, 0, Qt.AlignmentFlag.AlignTop)
     lay.addWidget(v, 1)
@@ -306,7 +416,7 @@ def _nav_icon() -> QIcon:
     p = QPainter(pm)
     p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
     p.setPen(Qt.PenStyle.NoPen)
-    p.setBrush(QColor(C_GOLD))
+    p.setBrush(theme.qc(C_GOLD))
     p.drawPolygon([QPointF(13, 3), QPointF(23, 13), QPointF(13, 23), QPointF(3, 13)])
     p.end()
     return QIcon(pm)
@@ -350,7 +460,7 @@ def _augment_icon_label(aid: int, size: int = 92) -> QLabel:
     lab = QLabel()
     lab.setFixedSize(size, size)
     lab.setAlignment(Qt.AlignmentFlag.AlignCenter)
-    lab.setStyleSheet(f"background:#0A1C27; border:1px solid #1D3A4A; border-radius:{max(10, size // 6)}px;")
+    lab.setStyleSheet(theme.tint_str(f"background:#0A1C27; border:1px solid #1D3A4A; border-radius:{max(10, size // 6)}px;"))
     try:
         path = find_data("augment_icons", f"{int(aid)}.png")
         if path.exists():
@@ -407,22 +517,22 @@ class ChampionBanner(QFrame):
                                      Qt.TransformationMode.SmoothTransformation)
             p.drawPixmap((self.width() - scaled.width()) // 2, (self.height() - scaled.height()) // 2, scaled)
             g = QLinearGradient(0, 0, self.width() * 0.92, 0)
-            g.setColorAt(0.0, QColor(9, 13, 20, 242))
-            g.setColorAt(0.48, QColor(9, 13, 20, 178))
-            g.setColorAt(1.0, QColor(9, 13, 20, 36))
+            g.setColorAt(0.0, theme.qc(9, 13, 20, 242))
+            g.setColorAt(0.48, theme.qc(9, 13, 20, 178))
+            g.setColorAt(1.0, theme.qc(9, 13, 20, 36))
             p.fillRect(r, g)
             g2 = QLinearGradient(0, self.height() * 0.58, 0, self.height())
-            g2.setColorAt(0.0, QColor(13, 18, 25, 0))
-            g2.setColorAt(1.0, QColor(13, 18, 25, 210))
+            g2.setColorAt(0.0, theme.qc(13, 18, 25, 0))
+            g2.setColorAt(1.0, theme.qc(13, 18, 25, 210))
             p.fillRect(r, g2)
         else:
             g = QLinearGradient(0, 0, self.width(), self.height())
-            g.setColorAt(0.0, QColor("#16405A"))
-            g.setColorAt(1.0, QColor("#0B1C28"))
+            g.setColorAt(0.0, theme.qc("#16405A"))
+            g.setColorAt(1.0, theme.qc("#0B1C28"))
             p.fillRect(r, g)
         p.setClipping(False)
         p.setBrush(Qt.BrushStyle.NoBrush)
-        p.setPen(QColor("#23485E"))
+        p.setPen(theme.line_qc())
         p.drawRoundedRect(r.x() + 0.5, r.y() + 0.5, r.width() - 1.0, r.height() - 1.0, 14, 14)
         p.end()
 
@@ -441,9 +551,18 @@ class HomePage(QWidget):
     def __init__(self, home: "HomeWindow"):
         super().__init__()
         self.home = home
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(32, 26, 32, 24)
-        lay.setSpacing(16)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        body = QWidget()
+        body.setObjectName("scrollBody")
+        lay = QVBoxLayout(body)
+        lay.setContentsMargins(32, 24, 32, 18)
+        lay.setSpacing(12)
 
         lay.addWidget(_eyebrow("OVERVIEW · 总览"))
         lay.addWidget(_label("总览", name="pageTitle"))
@@ -456,7 +575,7 @@ class HomePage(QWidget):
         ol.setContentsMargins(14, 9, 14, 9)
         ol.setSpacing(10)
         self.ob_dot = QLabel("●")
-        self.ob_dot.setStyleSheet(f"color:{C_AMBER}; font-size:12px;")
+        self.ob_dot.setStyleSheet(theme.tint_str(f"color:{C_AMBER}; font-size:12px;"))
         self.ob_text = _label("", color="#E3F3F8", size=12, wrap=True)
         self.btn_guide = QPushButton("首次引导")
         self.btn_guide.setProperty("role", "ghost")
@@ -478,7 +597,7 @@ class HomePage(QWidget):
         ul.setContentsMargins(14, 9, 14, 9)
         ul.setSpacing(10)
         self.up_badge = QLabel("↑")
-        self.up_badge.setStyleSheet(f"color:{C_GOLD}; font-size:16px; font-weight:700;")
+        self.up_badge.setStyleSheet(theme.tint_str(f"color:{C_GOLD}; font-size:16px; font-weight:700;"))
         self.up_text = _label("", color=C_GOLD_HI, size=13, bold=True, wrap=True)
         self.btn_up_view = QPushButton("更新内容")
         self.btn_up_view.setProperty("role", "ghost")
@@ -569,7 +688,7 @@ class HomePage(QWidget):
         ]
         for t in tips:
             lab = _label(t, color="#C6DFE9", wrap=True)
-            lab.setStyleSheet("color:#B4CFDC; font-size:12px;")
+            lab.setStyleSheet(theme.tint_str("color:#B4CFDC; font-size:12px;"))
             tl.addWidget(lab)
         tl.addStretch(1)
         row2.addWidget(card_tip, 1)
@@ -616,7 +735,10 @@ class HomePage(QWidget):
         gl.addStretch(1)
         gl.addWidget(_label("低档高配 = 非棱彩海克斯中，本命 lift ≥ +3%、适应度 ≥ 90 的英雄×海克斯组合（样本 ≥ 800 局）。点击任意一行查看该海克斯的完整适配榜。",
                             name="dim", wrap=True))
-        lay.addWidget(card_gems, 1)
+        lay.addWidget(card_gems)
+        lay.addStretch(1)
+        scroll.setWidget(body)
+        outer.addWidget(scroll, 1)
 
         self._league_t = 0.0
         self._league_v = False
@@ -643,7 +765,7 @@ class HomePage(QWidget):
         row = QHBoxLayout()
         row.setSpacing(8)
         d = QLabel(dot)
-        d.setStyleSheet(f"color:{dot_col}; font-size:16px;")
+        d.setStyleSheet(theme.tint_str(f"color:{dot_col}; font-size:16px;"))
         s = _label(text, size=16, bold=True)
         row.addWidget(d)
         row.addWidget(s)
@@ -659,15 +781,15 @@ class HomePage(QWidget):
         except Exception:
             on = False
         if on:
-            self.card_assist["dot"].setStyleSheet(f"color:{C_GREEN}; font-size:16px;")
+            self.card_assist["dot"].setStyleSheet(theme.tint_str(f"color:{C_GREEN}; font-size:16px;"))
             self.card_assist["text"].setText("运行中" if h._mutex_ok else "另一实例运行中")
             sub = "正在监测选人/对局" if h.cfg.get("overlay", {}).get("enabled", True) else "浮窗已关闭（仅后台监测）"
             self.card_assist["text"].setToolTip(sub)
         elif not h._mutex_ok:
-            self.card_assist["dot"].setStyleSheet(f"color:{C_AMBER}; font-size:16px;")
+            self.card_assist["dot"].setStyleSheet(theme.tint_str(f"color:{C_AMBER}; font-size:16px;"))
             self.card_assist["text"].setText("其他实例运行中")
         else:
-            self.card_assist["dot"].setStyleSheet(f"color:{C_DIM}; font-size:16px;")
+            self.card_assist["dot"].setStyleSheet(theme.tint_str(f"color:{C_DIM}; font-size:16px;"))
             self.card_assist["text"].setText("未启动")
         now_t = time.time()
         if now_t - getattr(self, "_league_t", 0.0) >= 5.0:
@@ -678,10 +800,10 @@ class HomePage(QWidget):
             self._league_t = now_t
         league = bool(getattr(self, "_league_v", False))
         if league:
-            self.card_game["dot"].setStyleSheet(f"color:{C_GREEN}; font-size:16px;")
+            self.card_game["dot"].setStyleSheet(theme.tint_str(f"color:{C_GREEN}; font-size:16px;"))
             self.card_game["text"].setText("英雄联盟运行中")
         else:
-            self.card_game["dot"].setStyleSheet(f"color:{C_DIM}; font-size:16px;")
+            self.card_game["dot"].setStyleSheet(theme.tint_str(f"color:{C_DIM}; font-size:16px;"))
             self.card_game["text"].setText("未检测到游戏")
         can_ctl = h._mutex_ok
         self.btn_start.setEnabled(can_ctl and not on)
@@ -703,8 +825,8 @@ class HomePage(QWidget):
         if not guided or has_problem:
             self.ob_frame.show()
             err = any(c.get("level") == "error" for c in checks)
-            self.ob_dot.setStyleSheet(
-                f"color:{C_RED if err else (C_AMBER if has_problem else C_GREEN)}; font-size:12px;")
+            self.ob_dot.setStyleSheet(theme.tint_str(
+                f"color:{C_RED if err else (C_AMBER if has_problem else C_GREEN)}; font-size:12px;"))
             txt = preflight_mod.summary_line(checks)
             self.ob_text.setText(("首次使用 · 30 秒上手：" + txt) if not guided else ("开箱自检：" + txt))
             self.btn_guide.setText("首次引导" if not guided else "查看自检")
@@ -970,7 +1092,7 @@ class AugmentsPage(QWidget):
         trow.setSpacing(10)
         title = QLabel(aug.name)
         rcol = RARITY_COLOR.get(aug.rarity, C_GOLD)
-        title.setStyleSheet(f"color:{rcol}; font-size:26px; font-weight:700;")
+        title.setStyleSheet(theme.tint_str(f"color:{rcol}; font-size:26px; font-weight:700;"))
         trow.addWidget(title)
         trow.addWidget(_chip(RARITY_NAME.get(aug.rarity, rating.rarity_cn(aug.rarity)), rcol, "rgba(255,255,255,0.05)"))
         trow.addWidget(_chip("符文样式", C_MUTED, "rgba(255,255,255,0.04)"))
@@ -1397,10 +1519,10 @@ class ChampionsPage(QWidget):
         banner = ChampionBanner(champion_splash_pixmap(ch.alias))
         r1 = banner.add_row()
         title = QLabel(ch.name)
-        title.setStyleSheet(f"color:{C_GOLD_HI}; font-size:30px; font-weight:700; background:transparent;")
+        title.setStyleSheet(theme.tint_str(f"color:{C_GOLD_HI}; font-size:30px; font-weight:700; background:transparent;"))
         r1.addWidget(title)
         t_lab = _label(f"{ch.title} · {ch.alias}", color="#DCEFF5", size=13)
-        t_lab.setStyleSheet("color:#DCEFF5; font-size:13px; background:transparent;")
+        t_lab.setStyleSheet(theme.tint_str("color:#DCEFF5; font-size:13px; background:transparent;"))
         r1.addWidget(t_lab)
         for t in ROLE_ORDER:
             if t in ch.tags:
@@ -2050,11 +2172,11 @@ class LivePage(QWidget):
                 btn = QPushButton(f"{a['name']} · {a.get('source_label') or '未知'} · 移除")
                 btn.setCursor(Qt.CursorShape.PointingHandCursor)
                 btn.setToolTip("识别错了？点一下把它从「已选」里移除（只影响本工具的搭配建议）")
-                btn.setStyleSheet(
+                btn.setStyleSheet(theme.tint_str(
                     f"QPushButton {{ color:{col}; background:rgba(255,255,255,0.05); border:1px solid {col};"
                     " border-radius:8px; padding:3px 9px; font-size:11px; font-weight:600; }"
                     "QPushButton:hover { background:rgba(255,138,128,0.20); color:#FFE4DF; border-color:#FF9A90; }"
-                )
+                ))
                 btn.clicked.connect(lambda _=False, x=aid: self.home.remove_pick(x))
                 row.addWidget(btn)
             row.addStretch(1)
@@ -2263,10 +2385,10 @@ class LivePage(QWidget):
         bar.setValue(int(max(0.0, min(1.0, pct)) * 1000))
         bar.setTextVisible(False)
         bar.setFixedHeight(12)
-        bar.setStyleSheet(
+        bar.setStyleSheet(theme.tint_str(
             "QProgressBar { background:#0C1F2B; border:1px solid #1D3A4A; border-radius:6px; }"
             f"QProgressBar::chunk {{ background:{color}; border-radius:5px; }}"
-        )
+        ))
         row.addWidget(bar, 1)
         val = _label(text, color=C_TEXT, size=12)
         val.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
@@ -2276,7 +2398,7 @@ class LivePage(QWidget):
 
     def _team_col(self, title: str, players, color: str, note: str) -> QWidget:
         col = QWidget()
-        col.setStyleSheet("background: transparent;")
+        col.setStyleSheet(theme.tint_str("background: transparent;"))
         cl = QVBoxLayout(col)
         cl.setContentsMargins(0, 0, 0, 0)
         cl.setSpacing(8)
@@ -2332,19 +2454,88 @@ def render_style_pixmap(store: DataStore, style: str, out_w: int = 276, out_h: i
     state = arch_mod.overlay_state(store, 223, {"archetypes": {"style": style, "max": 3}})
     helper = OverlayWindow({})
     img = QPixmap(int(Wc), int(Hc))
-    img.fill(QColor("#0C1E2B"))
+    img.fill(theme.qc("#0C1E2B"))
     p = QPainter(img)
     p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
     p.setRenderHint(QPainter.RenderHint.TextAntialiasing, True)
     g = QLinearGradient(0, 0, 0, Hc)
-    g.setColorAt(0.0, QColor("#123040"))
-    g.setColorAt(1.0, QColor("#0B1320"))
+    g.setColorAt(0.0, theme.qc("#123040"))
+    g.setColorAt(1.0, theme.qc("#0B1320"))
     p.fillRect(0, 0, int(Wc), int(Hc), g)
     if state:
         helper._paint_archetypes(p, Wc, Hc, state)
     p.end()
     crop = img.copy(0, 12, 412, 396)
     return crop.scaled(out_w, out_h, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+
+
+def theme_preview_pixmap(tid: str, out_w: int = 300, out_h: int = 112) -> QPixmap:
+    """设置页「界面风格」卡的离屏小预览（壁纸 + 侧栏 + 卡片 + 主按钮）。"""
+    spec = theme.PREVIEW.get(theme.normalize(tid), theme.PREVIEW[theme.AURORA])
+    W, H = 300, 112
+    img = QPixmap(W, H)
+    img.fill(QColor(0, 0, 0, 0))
+    p = QPainter(img)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+    clip = QPainterPath()
+    clip.addRoundedRect(0.5, 0.5, W - 1.0, H - 1.0, 12.0, 12.0)
+    p.setClipPath(clip)
+    p.setPen(Qt.PenStyle.NoPen)
+    g = QLinearGradient(0, 0, W, H)
+    g.setColorAt(0.0, QColor(spec["bg"][0]))
+    g.setColorAt(0.55, QColor(spec["bg"][1]))
+    g.setColorAt(1.0, QColor(spec["bg"][2]))
+    p.fillRect(0, 0, W, H, g)
+    for i, (fx, fy) in enumerate(((0.12, 0.1), (0.92, 0.95))):
+        col = spec["glow"][i]
+        rg = QRadialGradient(QPointF(W * fx, H * fy), max(W, H) * 0.75)
+        edge = QColor(*col)
+        edge.setAlpha(0)
+        rg.setColorAt(0.0, QColor(*col))
+        rg.setColorAt(1.0, edge)
+        p.fillRect(0, 0, W, H, rg)
+    # 侧栏
+    p.fillRect(0, 0, 58, H, QColor(*spec["sidebar"]))
+    p.setBrush(QColor(spec["accent"]))
+    p.drawRoundedRect(12, 14, 10, 10, 3, 3)
+    for i in range(3):
+        p.setBrush(QColor(spec["accent"]) if i == 0 else QColor(255, 255, 255, 36))
+        p.drawRoundedRect(10, 36 + i * 16, 30 if i == 0 else 24, 7, 3, 3)
+    # 标题占位
+    p.setBrush(QColor(spec["text"]))
+    p.drawRoundedRect(74, 16, 86, 9, 4, 4)
+    p.setBrush(QColor(spec["muted"]))
+    p.drawRoundedRect(74, 30, 140, 5, 3, 3)
+    # 两张卡片
+    rad = theme.pick(9.0, 5.0)
+    for i in range(2):
+        cx = 74 + i * 112
+        p.setBrush(QColor(*spec["card"]))
+        p.setPen(QPen(QColor(*spec["card_border"]), 1.0))
+        p.drawRoundedRect(QRectF(cx, 44, 102, 34), rad, rad)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QColor(spec["accent_hi"]))
+        p.drawRoundedRect(int(cx + 8), 51, 34, 5, 3, 3)
+        p.setBrush(QColor(spec["muted"]))
+        p.drawRoundedRect(int(cx + 8), 61, 74, 4, 2, 2)
+        p.drawRoundedRect(int(cx + 8), 69, 56, 4, 2, 2)
+    # 主按钮 + 次要按钮
+    bg = QLinearGradient(74, 86, 148, 102)
+    bg.setColorAt(0.0, QColor(spec["btn"][0]))
+    bg.setColorAt(1.0, QColor(spec["btn"][1]))
+    p.setBrush(bg)
+    p.drawRoundedRect(74, 86, 68, 18, rad, rad)
+    p.setBrush(QColor(255, 255, 255, 26))
+    p.setPen(QPen(QColor(*spec["card_border"]), 1.0))
+    p.drawRoundedRect(150, 86, 46, 18, rad, rad)
+    p.setClipping(False)
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    p.drawRoundedRect(0.5, 0.5, W - 1.0, H - 1.0, 12.0, 12.0)
+    p.end()
+    if (out_w, out_h) != (W, H):
+        img = img.scaled(out_w, out_h, Qt.AspectRatioMode.KeepAspectRatio,
+                         Qt.TransformationMode.SmoothTransformation)
+    return img
 
 
 class SettingsPage(QWidget):
@@ -2366,6 +2557,28 @@ class SettingsPage(QWidget):
         v.setContentsMargins(0, 0, 8, 16)
         v.setSpacing(12)
 
+        # ---- 界面风格（皮肤）
+        v.addWidget(_label("界面风格", name="sectionTitle"))
+        v.addWidget(_label("整套界面（主页 / 侧边栏 / 浮窗）的配色皮肤。点击卡片立即切换并保存，浮窗与侧栏同步换色：",
+                           name="muted"))
+        theme_row = QHBoxLayout()
+        theme_row.setSpacing(12)
+        self.theme_cards: dict[str, QFrame] = {}
+        for tid, tname, tdesc in theme.THEMES:
+            tcard = StyleCard(tid, lambda tid_: self._pick_theme(tid_))
+            tcl = QVBoxLayout(tcard)
+            tcl.setContentsMargins(12, 12, 12, 12)
+            tcl.setSpacing(6)
+            tprev = QLabel()
+            tprev.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            tprev.setPixmap(theme_preview_pixmap(tid, 300, 112))
+            tcl.addWidget(tprev)
+            tcl.addWidget(_label(tname, color=C_GOLD_HI, size=14, bold=True))
+            tcl.addWidget(_label(tdesc, name="muted", wrap=True))
+            theme_row.addWidget(tcard, 1)
+            self.theme_cards[tid] = tcard
+        v.addLayout(theme_row)
+
         # ---- 流派面板风格
         v.addWidget(_label("三选一浮窗 · 流派面板风格", name="sectionTitle"))
         v.addWidget(_label("左侧流派面板的皮肤（三选一卡面出现时显示）。点击卡片切换，上方为真实渲染预览：", name="muted"))
@@ -2386,7 +2599,7 @@ class SettingsPage(QWidget):
             prev = QLabel()
             prev.setAlignment(Qt.AlignmentFlag.AlignCenter)
             prev.setPixmap(render_style_pixmap(home.store, style, 276, 266))
-            prev.setStyleSheet("background: transparent;")
+            prev.setStyleSheet(theme.tint_str("background: transparent;"))
             cl.addWidget(prev)
             cl.addWidget(_label(name, color=C_GOLD_HI, size=14, bold=True))
             cl.addWidget(_label(desc, name="muted", wrap=True))
@@ -2519,7 +2732,27 @@ class SettingsPage(QWidget):
         outer.addWidget(scroll, 1)
 
         self._cur_style = "hextech"
+        self._cur_theme = theme.current()
         self.load_values()
+
+    def _mark_theme(self, tid: str) -> None:
+        self._cur_theme = tid
+        for t, card in self.theme_cards.items():
+            card.setProperty("selected", "true" if t == tid else "false")
+            card.style().unpolish(card)
+            card.style().polish(card)
+
+    def _pick_theme(self, tid: str) -> None:
+        """点击界面风格卡：先落盘当前表单，再切换皮肤并重建界面（立即生效）。"""
+        tid = theme.normalize(tid)
+        if tid == theme.current() and theme.normalize((self.home.cfg.get("ui") or {}).get("theme")) == tid:
+            self._mark_theme(tid)
+            return
+        try:
+            self.apply_settings()
+        except Exception:
+            pass
+        self.home.apply_theme(tid, persist=True)
 
     def _pick_style(self, style: str) -> None:
         self._cur_style = style
@@ -2538,6 +2771,7 @@ class SettingsPage(QWidget):
         up = cfg.setdefault("update", {})
         style = str(arch.get("style") or "hextech")
         self._pick_style(style if style in self.style_cards else "hextech")
+        self._mark_theme(theme.normalize((cfg.get("ui") or {}).get("theme")))
         self.cb_notes.setChecked(bool(kn.get("card_notes", True)))
         self.cb_penalty.setChecked(bool(kn.get("penalize_invalid", True)))
         self.cb_overlay.setChecked(bool(ov.get("enabled", True)))
@@ -2591,6 +2825,7 @@ class SettingsPage(QWidget):
         up = cfg.setdefault("update", {})
         arch["style"] = self._cur_style
         arch["max"] = int(self.sp_arch.value())
+        cfg.setdefault("ui", {})["theme"] = theme.current()
         kn["card_notes"] = bool(self.cb_notes.isChecked())
         kn["penalize_invalid"] = bool(self.cb_penalty.isChecked())
         ov["enabled"] = bool(self.cb_overlay.isChecked())
@@ -2606,7 +2841,7 @@ class SettingsPage(QWidget):
         ok = save_config(cfg)
         self.home.on_settings_changed()
         self.save_hint.setText("已保存并生效" if ok else "写入 config.json 失败（可能无写入权限）")
-        self.save_hint.setStyleSheet(f"color:{C_GREEN if ok else C_RED}; font-size:12px;")
+        self.save_hint.setStyleSheet(theme.tint_str(f"color:{C_GREEN if ok else C_RED}; font-size:12px;"))
 
     def update_data(self) -> None:
         if getattr(self, "_updating", False):
@@ -2640,7 +2875,7 @@ class SettingsPage(QWidget):
         self.btn_update.setEnabled(True)
         self.update_log.setText(("更新完成，重启主页面后刷新图鉴/流派数据。" if ok else "更新未完全成功：")
                                 + (logs[-1] if logs else ""))
-        self.update_log.setStyleSheet(f"color:{C_GREEN if ok else C_AMBER}; font-size:12px;")
+        self.update_log.setStyleSheet(theme.tint_str(f"color:{C_GREEN if ok else C_AMBER}; font-size:12px;"))
 
 
 def _clear_layout(lay) -> None:
@@ -2675,9 +2910,7 @@ class FirstRunDialog(QDialog):
         self.setWindowTitle("开箱即用 · 首次使用引导")
         self.setModal(True)
         self.setMinimumWidth(620)
-        self.setStyleSheet(QSS + "QDialog { background: qlineargradient(x1:0, y1:0, x2:1, y2:1, "
-                           "stop:0 #0c2532, stop:0.55 #071722, stop:1 #0a1c30); "
-                           "border: 1px solid rgba(111,230,214,0.30); border-radius: 18px; }")
+        self.setStyleSheet(main_qss() + theme.dialog_css())
         lay = QVBoxLayout(self)
         lay.setContentsMargins(26, 22, 26, 20)
         lay.setSpacing(12)
@@ -2698,9 +2931,9 @@ class FirstRunDialog(QDialog):
             badge = QLabel(num)
             badge.setFixedSize(26, 26)
             badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            badge.setStyleSheet(
+            badge.setStyleSheet(theme.tint_str(
                 f"background:#123B44; color:{C_GOLD_HI}; border:1px solid #2B7C8A; border-radius:13px;"
-                "font-size:13px; font-weight:700;")
+                "font-size:13px; font-weight:700;"))
             row.addWidget(badge, 0, Qt.AlignmentFlag.AlignTop)
             tv = QVBoxLayout()
             tv.setSpacing(2)
@@ -2747,8 +2980,8 @@ class FirstRunDialog(QDialog):
         warn = any(c.get("level") == "warn" for c in checks)
         ok_all = not err and not warn
         self.summary.setText(preflight_mod.summary_line(checks))
-        self.summary.setStyleSheet(
-            f"color:{C_GREEN if ok_all else (C_RED if err else C_AMBER)}; font-size:12px;")
+        self.summary.setStyleSheet(theme.tint_str(
+            f"color:{C_GREEN if ok_all else (C_RED if err else C_AMBER)}; font-size:12px;"))
         for c in checks:
             lvl = str(c.get("level") or "info")
             col = {"ok": C_GREEN, "warn": C_AMBER, "error": C_RED}.get(lvl, "#7FC6FF")
@@ -2757,7 +2990,7 @@ class FirstRunDialog(QDialog):
             row.setSpacing(10)
             dot = QLabel(mark)
             dot.setFixedWidth(16)
-            dot.setStyleSheet(f"color:{col}; font-size:13px; font-weight:700;")
+            dot.setStyleSheet(theme.tint_str(f"color:{col}; font-size:13px; font-weight:700;"))
             dot.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignHCenter)
             row.addWidget(dot)
             tv = QVBoxLayout()
@@ -2788,11 +3021,12 @@ class HomeWindow(QMainWindow):
         self.cfg = cfg
         self.kb = knowledge.get_kb()
         self.syn = synergy.get_synergy(store)
+        theme.set_current((cfg.get("ui") or {}).get("theme"))
         self.setWindowTitle("海克斯大乱斗助手")
         self.setWindowIcon(_app_icon())
         self.resize(1220, 780)
         self.setMinimumSize(1060, 680)
-        self.setStyleSheet(QSS)
+        self.setStyleSheet(main_qss())
         self.worker = None
         self._really_quit = False
         self._tray = None
@@ -2819,6 +3053,17 @@ class HomeWindow(QMainWindow):
         self.updateDownloaded.connect(self._on_update_downloaded)
         self.updateFailed.connect(self._on_update_failed)
 
+        self._build_ui()
+        self._setup_tray()
+
+        if self._mutex_ok:
+            if bool((cfg.get("home") or {}).get("auto_start", True)):
+                QTimer.singleShot(150, self.start_assistant)
+        else:
+            self.page_home.refresh_status()
+
+    def _build_ui(self) -> None:
+        """构建/重建主界面：左侧导航 + 五个页面（切换皮肤时整体重建以应用新配色）。"""
         # --- root layout
         root = QWidget()
         root.setObjectName("root")
@@ -2838,12 +3083,12 @@ class HomeWindow(QMainWindow):
         brand.setSpacing(10)
         icon_lab = QLabel()
         icon_lab.setPixmap(_app_icon().pixmap(34, 34))
-        icon_lab.setStyleSheet("background: transparent;")
+        icon_lab.setStyleSheet(theme.tint_str("background: transparent;"))
         brand.addWidget(icon_lab)
         bv = QVBoxLayout()
         bv.setSpacing(0)
         bv.addWidget(_label("海克斯大乱斗助手", name="brandTitle"))
-        bv.addWidget(_label(f"AramMeta {store.patch or '—'} · 本地版", name="brandSub"))
+        bv.addWidget(_label(f"AramMeta {self.store.patch or '—'} · 本地版", name="brandSub"))
         brand.addLayout(bv)
         sl.addLayout(brand)
         sl.addSpacing(16)
@@ -2887,39 +3132,61 @@ class HomeWindow(QMainWindow):
 
         self.nav_btns[0].setChecked(True)
         self.stack.setCurrentIndex(0)
-        self._setup_tray()
 
-        if self._mutex_ok:
-            if bool((cfg.get("home") or {}).get("auto_start", True)):
-                QTimer.singleShot(150, self.start_assistant)
-        else:
+    def apply_theme(self, name: str, persist: bool = True) -> str:
+        """切换界面皮肤（极光玻璃 / 海克斯金 LOL）：保存设置、重建主页并让浮窗/侧栏重绘。"""
+        name = theme.set_current(name)
+        ui = self.cfg.setdefault("ui", {})
+        changed = ui.get("theme") != name
+        ui["theme"] = name
+        if persist and changed:
+            try:
+                save_config(self.cfg)
+            except Exception:
+                pass
+        self.setStyleSheet(main_qss())
+        self._rebuild_ui()
+        for w in (self.overlay, self.sidebar, self.draftwin):
+            try:
+                w.update()
+            except Exception:
+                pass
+        return name
+
+    def _rebuild_ui(self) -> None:
+        cur = 0
+        stack = getattr(self, "stack", None)
+        if stack is not None:
+            cur = int(stack.currentIndex())
+        live = getattr(self, "page_live", None)
+        if live is not None:
+            try:
+                live.stop_poller()
+            except Exception:
+                pass
+        old = self.takeCentralWidget()
+        if old is not None:
+            try:
+                old.hide()
+                old.setParent(None)
+                old.deleteLater()
+            except Exception:
+                pass
+        self._build_ui()
+        self._checks_cache = None
+        idx = min(max(cur, 0), len(self.nav_btns) - 1)
+        self.goto_page(idx)
+        try:
             self.page_home.refresh_status()
+        except Exception:
+            pass
+        self.update()
 
     def paintEvent(self, event):  # noqa: N802
-        """极光玻璃背景：深青底 + 左上青绿与右下天蓝两团径向光晕。"""
+        """背景绘制：当前皮肤（极光玻璃 / 海克斯金）底色渐变 + 径向光晕。"""
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-        r = self.rect()
-        if r.width() <= 0 or r.height() <= 0:
-            p.end()
-            return
-        base = QLinearGradient(0, 0, r.width(), r.height())
-        base.setColorAt(0.0, QColor("#081c26"))
-        base.setColorAt(0.55, QColor("#06141f"))
-        base.setColorAt(1.0, QColor("#081a2e"))
-        p.fillRect(r, base)
-        span = float(max(r.width(), r.height()))
-        for fx, fy, fr, col in (
-            (0.04, 0.02, 0.98, QColor(52, 196, 186, 92)),
-            (0.98, 1.00, 0.88, QColor(88, 132, 255, 78)),
-            (0.58, 0.45, 0.60, QColor(56, 120, 160, 20)),
-        ):
-            g = QRadialGradient(QPointF(r.width() * fx, r.height() * fy), span * fr)
-            edge = QColor(col)
-            edge.setAlpha(0)
-            g.setColorAt(0.0, col)
-            g.setColorAt(1.0, edge)
-            p.fillRect(r, g)
+        theme.paint_backdrop(p, self.rect())
         p.end()
 
     # ------------------------------------------------------------ navigation

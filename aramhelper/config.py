@@ -86,6 +86,10 @@ DEFAULTS: dict[str, Any] = {
         "check_on_start": True,   # 打开主页面后后台检查（24 小时至多一次）
         "interval_hours": 24,     # 自动检查间隔（小时）
     },
+    # 界面主题（主页面 / 侧边栏 / 浮窗共用）
+    "ui": {
+        "theme": "aurora",      # aurora=极光玻璃 / lol=海克斯金（LOL 风格）
+    },
     # 主页面
     "home": {
         "auto_start": True,     # 打开主页面时自动启动助手

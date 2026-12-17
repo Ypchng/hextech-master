@@ -17,27 +17,40 @@ from PySide6.QtGui import (QBrush, QColor, QFontMetrics, QGuiApplication, QLinea
                           QPainterPath, QPen, QPolygonF)
 from PySide6.QtWidgets import QWidget
 
+from . import theme as _theme
 from .overlay import _ui_font
+from .theme import qc as _qc
 
-# 极光玻璃配色
-_BG_TOP = QColor(16, 44, 58, 244)
-_BG_MID = QColor(9, 28, 40, 242)
-_BG_BOT = QColor(6, 18, 28, 240)
-_BORDER = QColor(111, 230, 214, 125)
-_TEAL = QColor(111, 230, 214)
-_TEAL_HI = QColor(195, 255, 247)
-_TEXT = QColor(232, 244, 249)
-_MUTED = QColor(142, 169, 185)
-_DIM = QColor(95, 123, 140)
-_WARM = QColor(255, 195, 122)
-_GREEN = QColor(130, 240, 214)
-_RED = QColor(255, 156, 146)
-_INK = QColor(4, 34, 43)
-_RARITY = {
-    "kPrismatic": QColor(196, 165, 255),
-    "kGold": QColor(242, 194, 124),
-    "kSilver": QColor(195, 210, 227),
-}
+# 极光玻璃为基准色板；_qc 按当前皮肤映射，切换主题时重算
+_BG_TOP = _BG_MID = _BG_BOT = _BORDER = _TEAL = _TEAL_HI = _TEXT = None
+_MUTED = _DIM = _WARM = _GREEN = _RED = _INK = None
+_RARITY: dict = {}
+
+
+def _load_colors() -> None:
+    global _BG_TOP, _BG_MID, _BG_BOT, _BORDER, _TEAL, _TEAL_HI, _TEXT, _MUTED, _DIM, _WARM, _GREEN, _RED, _INK, _RARITY
+    _BG_TOP = _qc(16, 44, 58, 244)
+    _BG_MID = _qc(9, 28, 40, 242)
+    _BG_BOT = _qc(6, 18, 28, 240)
+    _BORDER = _qc(111, 230, 214, 125)
+    _TEAL = _qc(111, 230, 214)
+    _TEAL_HI = _qc(195, 255, 247)
+    _TEXT = _qc(232, 244, 249)
+    _MUTED = _qc(142, 169, 185)
+    _DIM = _qc(95, 123, 140)
+    _WARM = _qc(255, 195, 122)
+    _GREEN = _qc(130, 240, 214)
+    _RED = _qc(255, 156, 146)
+    _INK = _qc(4, 34, 43)
+    _RARITY = {
+        "kPrismatic": _qc(196, 165, 255),
+        "kGold": _qc(242, 194, 124),
+        "kSilver": _qc(195, 210, 227),
+    }
+
+
+_load_colors()
+_theme.on_change(lambda _n: _load_colors())
 _RARITY_ORDER = ("kPrismatic", "kGold", "kSilver")
 _RARITY_CN = {"kPrismatic": "棱彩", "kGold": "黄金", "kSilver": "白银"}
 
@@ -389,7 +402,7 @@ class DraftWindow(QWidget):
         p.drawPath(body)
         # 顶部高光细线（玻璃感）
         p.setBrush(Qt.BrushStyle.NoBrush)
-        p.setPen(QPen(QColor(255, 255, 255, 26), 1.0))
+        p.setPen(QPen(_qc(255, 255, 255, 26), 1.0))
         p.drawLine(QPointF(r + 2, 1.8), QPointF(W - r - 2, 1.8))
         # 外描边
         p.setPen(QPen(_BORDER, 1.1))
@@ -398,7 +411,7 @@ class DraftWindow(QWidget):
     @staticmethod
     def _grip(p: QPainter, x: float, cy: float, color: QColor | None = None) -> None:
         p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(color or QColor(142, 169, 185, 185))
+        p.setBrush(color or _qc(142, 169, 185, 185))
         for row in range(3):
             for col in range(2):
                 p.drawEllipse(QPointF(x + col * 4.6, cy - 4.6 + row * 4.6), 1.35, 1.35)
@@ -406,11 +419,11 @@ class DraftWindow(QWidget):
     @staticmethod
     def _btn_box(p: QPainter, rect: QRectF, hover: bool, kind: str, color: QColor) -> None:
         """右上角小方按钮（– / ＋ / ×），矢量绘制不依赖字体符号。"""
-        p.setPen(QPen(QColor(255, 255, 255, 34), 1.0) if not hover else QPen(QColor(111, 230, 214, 130), 1.0))
-        p.setBrush(QColor(255, 255, 255, 22) if hover else QColor(255, 255, 255, 10))
+        p.setPen(QPen(_qc(255, 255, 255, 34), 1.0) if not hover else QPen(_qc(111, 230, 214, 130), 1.0))
+        p.setBrush(_qc(255, 255, 255, 22) if hover else _qc(255, 255, 255, 10))
         p.drawPath(_rrect(rect.x(), rect.y(), rect.width(), rect.height(), 7.0))
         cx, cy = rect.center().x(), rect.center().y()
-        p.setPen(QPen(color if hover else QColor(color.red(), color.green(), color.blue(), 200), 1.7,
+        p.setPen(QPen(color if hover else _qc(color.red(), color.green(), color.blue(), 200), 1.7,
                       Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
         if kind == "close":
             p.drawLine(QPointF(cx - 4.4, cy - 4.4), QPointF(cx + 4.4, cy + 4.4))
@@ -425,11 +438,11 @@ class DraftWindow(QWidget):
     def _diamond_badge(p: QPainter, cx: float, cy: float, r: float, rank, main: bool = True) -> None:
         g = QLinearGradient(cx - r, cy - r, cx + r, cy + r)
         if main:
-            g.setColorAt(0.0, QColor(180, 250, 242))
-            g.setColorAt(1.0, QColor(52, 150, 168))
+            g.setColorAt(0.0, _qc(180, 250, 242))
+            g.setColorAt(1.0, _qc(52, 150, 168))
         else:
-            g.setColorAt(0.0, QColor(96, 168, 178))
-            g.setColorAt(1.0, QColor(28, 84, 98))
+            g.setColorAt(0.0, _qc(96, 168, 178))
+            g.setColorAt(1.0, _qc(28, 84, 98))
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(QBrush(g))
         p.drawPath(_diamond(cx, cy, r))
@@ -455,7 +468,7 @@ class DraftWindow(QWidget):
         f_base = _ui_font(8.5)
         w_est = float(QFontMetrics(f_est).horizontalAdvance(est))
         p.setFont(f_est)
-        p.setPen(_TEAL_HI if local else QColor(170, 245, 238))
+        p.setPen(_TEAL_HI if local else _qc(170, 245, 238))
         p.drawText(QRectF(right_x - w_est - 2, top, w_est + 2, h),
                    Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, est)
         x = right_x - w_est - 6.0
@@ -505,18 +518,18 @@ class DraftWindow(QWidget):
         sub_avail = follow_r.x() - 8.0 - sx
         if sub and sub_avail > 40:
             p.setFont(f_sub)
-            p.setPen(QColor(156, 190, 204))
+            p.setPen(_qc(156, 190, 204))
             p.drawText(QRectF(sx, hy, sub_avail, self.HEAD_H), self._FLAGS,
                        _elide(fm_s, sub.replace("选人组合推荐 · ", ""), sub_avail))
 
         # 跟随我 / 回到我 按钮
         fh = self._hover == "follow:None"
         if preview is None:
-            p.setPen(QPen(QColor(111, 230, 214, 160 if fh else 90), 1.0))
-            p.setBrush(QColor(111, 230, 214, 46 if fh else 28))
+            p.setPen(QPen(_qc(111, 230, 214, 160 if fh else 90), 1.0))
+            p.setBrush(_qc(111, 230, 214, 46 if fh else 28))
         else:
-            p.setPen(QPen(QColor(255, 195, 122, 190 if fh else 120), 1.0))
-            p.setBrush(QColor(255, 195, 122, 52 if fh else 28))
+            p.setPen(QPen(_qc(255, 195, 122, 190 if fh else 120), 1.0))
+            p.setBrush(_qc(255, 195, 122, 52 if fh else 28))
         p.drawPath(_rrect(follow_r.x(), follow_r.y(), follow_r.width(), follow_r.height(), 7.0))
         dot_col = _TEAL if preview is None else _WARM
         p.setPen(Qt.PenStyle.NoPen)
@@ -531,14 +544,14 @@ class DraftWindow(QWidget):
 
         self._btn_box(p, col_r, self._hover == "collapse:None", "minus", _TEAL_HI)
         self._hits.append((col_r, "collapse", None))
-        self._btn_box(p, close_r, self._hover == "close:None", "close", QColor(255, 170, 160))
+        self._btn_box(p, close_r, self._hover == "close:None", "close", _qc(255, 170, 160))
         self._hits.append((close_r, "close", None))
 
         # ---------------- 英雄标签：换英雄看推荐
         ty = hy + self.HEAD_H
         f_lab = _ui_font(8.5, bold=True)
         p.setFont(f_lab)
-        p.setPen(QColor(120, 180, 194))
+        p.setPen(_qc(120, 180, 194))
         lab = "换英雄看推荐"
         lw = float(QFontMetrics(f_lab).horizontalAdvance(lab))
         p.drawText(QRectF(PAD, ty, lw + 2, self.TABS_H), self._FLAGS, lab)
@@ -566,14 +579,14 @@ class DraftWindow(QWidget):
             on = hid == active_id
             hv = self._hover == f"hero:{hid}"
             if on:
-                p.setPen(QPen(QColor(111, 230, 214, 190 if not hv else 230), 1.0))
-                p.setBrush(QColor(111, 230, 214, 54 if hv else 36))
+                p.setPen(QPen(_qc(111, 230, 214, 190 if not hv else 230), 1.0))
+                p.setBrush(_qc(111, 230, 214, 54 if hv else 36))
             else:
-                p.setPen(QPen(QColor(255, 255, 255, 40 if hv else 26), 1.0))
-                p.setBrush(QColor(255, 255, 255, 26 if hv else 13))
+                p.setPen(QPen(_qc(255, 255, 255, 40 if hv else 26), 1.0))
+                p.setBrush(_qc(255, 255, 255, 26 if hv else 13))
             p.drawPath(_rrect(cr.x(), cr.y(), cr.width(), cr.height(), 9.0))
             p.setFont(f_chip)
-            p.setPen(_TEAL_HI if on else QColor(184, 212, 224))
+            p.setPen(_TEAL_HI if on else _qc(184, 212, 224))
             p.drawText(cr, Qt.AlignmentFlag.AlignCenter, txt)
             self._hits.append((cr, "hero", hid))
             cx += cw + 6.0
@@ -616,26 +629,26 @@ class DraftWindow(QWidget):
         # 底色（当前英雄：青色玻璃高亮；其他：白玻璃）
         grad = QLinearGradient(x, y, x + w, y + h)
         if local:
-            grad.setColorAt(0.0, QColor(24, 86, 98, 232 if hover else 220))
-            grad.setColorAt(1.0, QColor(10, 38, 52, 220))
+            grad.setColorAt(0.0, _qc(24, 86, 98, 232 if hover else 220))
+            grad.setColorAt(1.0, _qc(10, 38, 52, 220))
         else:
             a0 = 28 if hover else 16
-            grad.setColorAt(0.0, QColor(255, 255, 255, a0))
-            grad.setColorAt(1.0, QColor(255, 255, 255, max(8, a0 - 8)))
+            grad.setColorAt(0.0, _qc(255, 255, 255, a0))
+            grad.setColorAt(1.0, _qc(255, 255, 255, max(8, a0 - 8)))
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(QBrush(grad))
         p.drawPath(_rrect(x, y, w, h, 11.0))
         # 描边
         p.setBrush(Qt.BrushStyle.NoBrush)
         if local:
-            p.setPen(QPen(QColor(111, 230, 214, 155 if not hover else 210), 1.1))
+            p.setPen(QPen(_qc(111, 230, 214, 155 if not hover else 210), 1.1))
         else:
-            p.setPen(QPen(QColor(255, 255, 255, 44 if hover else 28), 1.0))
+            p.setPen(QPen(_qc(255, 255, 255, 44 if hover else 28), 1.0))
         p.drawPath(_rrect(x, y, w, h, 11.0))
         if local or hover:
             g2 = QLinearGradient(0, y + 10, 0, y + h - 10)
-            g2.setColorAt(0.0, QColor(190, 255, 248, 235))
-            g2.setColorAt(1.0, QColor(82, 210, 200, 180))
+            g2.setColorAt(0.0, _qc(190, 255, 248, 235))
+            g2.setColorAt(1.0, _qc(82, 210, 200, 180))
             p.setPen(Qt.PenStyle.NoPen)
             p.setBrush(QBrush(g2))
             p.drawPath(_rrect(x + 1.4, y + 11.0, 3.2, h - 22.0, 1.6))
@@ -671,8 +684,8 @@ class DraftWindow(QWidget):
         if local:
             cx = nx + float(fm_name.horizontalAdvance(shown)) + 6.0
             chip = QRectF(cx, ny + 3.0, 20.0, 15.0)
-            p.setPen(QPen(QColor(111, 230, 214, 150), 1.0))
-            p.setBrush(QColor(111, 230, 214, 60))
+            p.setPen(QPen(_qc(111, 230, 214, 150), 1.0))
+            p.setBrush(_qc(111, 230, 214, 60))
             p.drawPath(_rrect(chip.x(), chip.y(), chip.width(), chip.height(), 6.0))
             p.setFont(_ui_font(7.5, bold=True))
             p.setPen(_TEAL_HI)
@@ -695,14 +708,14 @@ class DraftWindow(QWidget):
                 px = nx + j * (pw + gap)
                 pr = QRectF(px, sy, pw, 34.0)
                 p.setPen(Qt.PenStyle.NoPen)
-                p.setBrush(QColor(255, 255, 255, 12))
+                p.setBrush(_qc(255, 255, 255, 12))
                 p.drawPath(_rrect(pr.x(), pr.y(), pr.width(), pr.height(), 7.0))
                 col = _RARITY[rar]
                 cn = _RARITY_CN[rar]
                 s = slots.get(rar)
                 if not s:
                     p.setFont(f_r)
-                    p.setPen(QColor(col.red(), col.green(), col.blue(), 150))
+                    p.setPen(_qc(col.red(), col.green(), col.blue(), 150))
                     p.drawText(QRectF(px + 7.0, sy + 2.0, pw - 10.0, 15.0), self._FLAGS, f"{cn} · 无样本")
                     p.setFont(f_n)
                     p.setPen(_DIM)
@@ -723,7 +736,7 @@ class DraftWindow(QWidget):
                            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, lift)
                 # 下排：海克斯名（整格宽度，超长省略）
                 p.setFont(f_n)
-                p.setPen(QColor(232, 246, 251))
+                p.setPen(_qc(232, 246, 251))
                 p.drawText(QRectF(px + 7.0, sy + 17.0, pw - 12.0, 15.0), self._FLAGS,
                            _elide(fm_n, str(s.get("name") or ""), pw - 12.0))
 
@@ -743,7 +756,7 @@ class DraftWindow(QWidget):
         syn_w = float(fm_syn.horizontalAdvance(syn)) if syn else 0.0
         core_avail = max(20.0, right - syn_w - 8.0 - (nx + lw2 + 6.0))
         p.setFont(f_lab)
-        p.setPen(QColor(122, 180, 194))
+        p.setPen(_qc(122, 180, 194))
         p.drawText(QRectF(nx, cy, lw2 + 2.0, 16.0), self._FLAGS, lab)
         f_core = _ui_font(9.2)
         p.setFont(f_core)
@@ -761,14 +774,14 @@ class DraftWindow(QWidget):
         x, y, w, h = PAD, by, W - PAD * 2, self.DETAIL_H
         right = x + w - 12.0
         grad = QLinearGradient(x, y, x + w, y + h)
-        grad.setColorAt(0.0, QColor(24, 86, 98, 226))
-        grad.setColorAt(0.6, QColor(11, 42, 56, 222))
-        grad.setColorAt(1.0, QColor(7, 24, 36, 220))
+        grad.setColorAt(0.0, _qc(24, 86, 98, 226))
+        grad.setColorAt(0.6, _qc(11, 42, 56, 222))
+        grad.setColorAt(1.0, _qc(7, 24, 36, 220))
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(QBrush(grad))
         p.drawPath(_rrect(x, y, w, h, 12.0))
         p.setBrush(Qt.BrushStyle.NoBrush)
-        p.setPen(QPen(QColor(111, 230, 214, 130), 1.1))
+        p.setPen(QPen(_qc(111, 230, 214, 130), 1.1))
         p.drawPath(_rrect(x, y, w, h, 12.0))
 
         # 标题行：排名 + 名字 + 预览标签 + 右侧分数
@@ -783,15 +796,15 @@ class DraftWindow(QWidget):
         p.drawText(QRectF(nx, y + 13.0, nw + 2.0, 26.0), self._FLAGS, _elide(fm_name, name, nw))
         px = nx + float(fm_name.horizontalAdvance(_elide(fm_name, name, nw))) + 8.0
         pill = QRectF(px, y + 18.0, 46.0, 17.0)
-        p.setPen(QPen(QColor(255, 195, 122, 150), 1.0))
-        p.setBrush(QColor(255, 195, 122, 34))
+        p.setPen(QPen(_qc(255, 195, 122, 150), 1.0))
+        p.setBrush(_qc(255, 195, 122, 34))
         p.drawPath(_rrect(pill.x(), pill.y(), pill.width(), pill.height(), 6.0))
         p.setFont(_ui_font(7.5, bold=True))
         p.setPen(_WARM)
         p.drawText(pill, Qt.AlignmentFlag.AlignCenter, "预览")
         self._draw_score(p, right, y + 13.0, 26.0, hero, False)
         # 分隔线
-        p.setPen(QPen(QColor(255, 255, 255, 20), 1.0))
+        p.setPen(QPen(_qc(255, 255, 255, 20), 1.0))
         p.drawLine(QPointF(x + 14.0, y + 46.0), QPointF(right, y + 46.0))
 
         # 海克斯三档
@@ -806,12 +819,12 @@ class DraftWindow(QWidget):
             ry = y + 71.0 + j * 25.0
             rr = QRectF(x + 14.0, ry, w - 26.0, 21.0)
             p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QColor(255, 255, 255, 12))
+            p.setBrush(_qc(255, 255, 255, 12))
             p.drawPath(_rrect(rr.x(), rr.y(), rr.width(), rr.height(), 6.0))
             col = _RARITY[rar]
             cn = _RARITY_CN[rar]
             chip = QRectF(rr.x() + 3.0, ry + 2.0, 42.0, 17.0)
-            p.setBrush(QColor(col.red(), col.green(), col.blue(), 44))
+            p.setBrush(_qc(col.red(), col.green(), col.blue(), 44))
             p.drawPath(_rrect(chip.x(), chip.y(), chip.width(), chip.height(), 5.0))
             p.setFont(f_r)
             p.setPen(col)
@@ -839,7 +852,7 @@ class DraftWindow(QWidget):
         ky = y + 152.0
         f_lab = _ui_font(8.5, bold=True)
         p.setFont(f_lab)
-        p.setPen(QColor(122, 180, 194))
+        p.setPen(_qc(122, 180, 194))
         p.drawText(QRectF(x + 14.0, ky, 50.0, 18.0), self._FLAGS, "核心装")
         core = [str(c) for c in (hero.get("core") or []) if str(c)]
         core_txt = " + ".join(core) if core else "样本不足"
@@ -853,7 +866,7 @@ class DraftWindow(QWidget):
         # 队友搭配
         sy = y + 173.0
         p.setFont(f_lab)
-        p.setPen(QColor(122, 180, 194))
+        p.setPen(_qc(122, 180, 194))
         p.drawText(QRectF(x + 14.0, sy, 50.0, 18.0), self._FLAGS, "队友搭配")
         syn_items = [s for s in (hero.get("synergy_items") or []) if isinstance(s, dict)]
         if syn_items:
@@ -886,13 +899,13 @@ class DraftWindow(QWidget):
         exp_r = QRectF(close_r.x() - 4.0 - btn, cy - btn / 2.0, btn, btn)
         self._btn_box(p, exp_r, self._hover == "collapse:None", "plus", _TEAL_HI)
         self._hits.append((exp_r, "collapse", None))
-        self._btn_box(p, close_r, self._hover == "close:None", "close", QColor(255, 170, 160))
+        self._btn_box(p, close_r, self._hover == "close:None", "close", _qc(255, 170, 160))
         self._hits.append((close_r, "close", None))
 
         tx = PAD + 16.0
         avail = exp_r.x() - 8.0 - tx
         p.setFont(_ui_font(8.0, bold=True))
-        p.setPen(QColor(120, 180, 194))
+        p.setPen(_qc(120, 180, 194))
         lab = "推荐"
         lw = float(QFontMetrics(_ui_font(8.0, bold=True)).horizontalAdvance(lab))
         p.drawText(QRectF(tx, 0, lw + 2, H), self._FLAGS, lab)

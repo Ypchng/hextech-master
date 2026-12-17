@@ -12,12 +12,15 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+TAG = "_lol" if os.environ.get("ARAM_THEME", "").strip().lower() == "lol" else ""
+
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage, QPainter
 from PySide6.QtWidgets import QApplication
 from PIL import Image, ImageDraw, ImageFont
 
 from aramhelper import archetypes as arch_mod
+from aramhelper import theme
 from aramhelper.data import DataStore
 from aramhelper.overlay import OverlayWindow
 
@@ -30,6 +33,7 @@ STYLE_LABEL = {
 
 def main() -> int:
     app = QApplication.instance() or QApplication(sys.argv)   # noqa: F841  (需要保活)
+    theme.set_current("lol" if TAG else "aurora")
     store = DataStore().load()
     base_path = ROOT / "logs/probe/frames_20261216_072623/cards_02_072717.jpg"
     if not base_path.exists():
@@ -58,7 +62,7 @@ def main() -> int:
             tmp = os.path.join(td, f"panel_{style}.png")
             img.save(tmp)
             comp = Image.alpha_composite(base, Image.open(tmp).convert("RGBA"))
-            comp.convert("RGB").save(out_dir / f"style_{style}_on_game.png")
+            comp.convert("RGB").save(out_dir / f"style_{style}_on_game{TAG}.png")
             crop = comp.crop((0, 0, 660, 580)).convert("RGB")
             full = comp.convert("RGB").resize((1040, 585), Image.LANCZOS)
             sheets.append((style, crop, full))
@@ -75,8 +79,8 @@ def main() -> int:
         dr.text((14, y + 4), STYLE_LABEL[style], font=font, fill=(240, 220, 160))
         sheet.paste(crop, (0, y + 42))
         sheet.paste(full, (670, y + 26))
-    sheet.save(out_dir / "style_options.png")
-    print("preview ->", out_dir / "style_options.png")
+    sheet.save(out_dir / ("style_options" + TAG + ".png"))
+    print("preview ->", out_dir / ("style_options" + TAG + ".png"))
     return 0
 
 

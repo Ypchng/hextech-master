@@ -8,12 +8,14 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+TAG = "_lol" if os.environ.get("ARAM_THEME", "").strip().lower() == "lol" else ""
+
 from PIL import Image
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QImage, QPainter
 from PySide6.QtWidgets import QApplication
 
-from aramhelper import draft, lcu
+from aramhelper import draft, lcu, theme
 from aramhelper.config import load_config
 from aramhelper.data import DataStore
 from aramhelper.draftwin import DraftWindow
@@ -55,6 +57,8 @@ def main() -> int:
     app = QApplication.instance() or QApplication(sys.argv)
     store = DataStore().load()
     cfg = copy.deepcopy(load_config())
+    cfg.setdefault("ui", {})["theme"] = "lol" if TAG else "aurora"
+    theme.set_current(cfg["ui"]["theme"])
     st = lcu.parse_select_state(_session())
     payload = draft.overlay_state(store, st, cfg)
     payload["session"] = 1
@@ -65,7 +69,7 @@ def main() -> int:
     win.apply_state(state)
     app.processEvents()
     win.grab()
-    _grab(win, out / "draftwin_follow.png")
+    _grab(win, out / ("draftwin_follow" + TAG + ".png"))
 
     # 预览非当前英雄（长凳里的卡莎/其他）
     hero = next((h for h in payload["heroes"] if not h.get("is_local")), None)
@@ -73,7 +77,7 @@ def main() -> int:
         win.preview_hero(hero["id"])
         app.processEvents()
         win.grab()
-        _grab(win, out / "draftwin_preview.png")
+        _grab(win, out / ("draftwin_preview" + TAG + ".png"))
         win.preview_hero(None)
         app.processEvents()
         win.grab()
@@ -82,7 +86,7 @@ def main() -> int:
     win.set_collapsed(True)
     app.processEvents()
     win.grab()
-    _grab(win, out / "draftwin_collapsed.png")
+    _grab(win, out / ("draftwin_collapsed" + TAG + ".png"))
     win.apply_state({"visible": False})
     print("drafts ->", out)
     return 0

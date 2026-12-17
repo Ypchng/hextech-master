@@ -13,12 +13,14 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+TAG = "_lol" if os.environ.get("ARAM_THEME", "").strip().lower() == "lol" else ""
+
 from PIL import Image
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QImage, QPainter
 from PySide6.QtWidgets import QApplication
 
-from aramhelper import champguide
+from aramhelper import champguide, theme
 from aramhelper.config import load_config
 from aramhelper.data import DataStore
 from aramhelper.sidebar import SidebarWindow
@@ -46,6 +48,7 @@ def _render_sidebar_alpha(payload, cfg, scale: int = 2) -> Image.Image:
 
 def main() -> int:
     app = QApplication.instance() or QApplication(sys.argv)  # noqa: F841
+    theme.set_current("lol" if TAG else "aurora")
     store = DataStore().load()
     cfg = copy.deepcopy(load_config())
     cfg["overlay"]["enabled"] = True
@@ -68,7 +71,7 @@ def main() -> int:
     pad = 28
     bg = Image.new("RGBA", (hi.width + pad * 2, hi.height + pad * 2), (10, 15, 23, 255))
     bg.alpha_composite(hi, (pad, pad))
-    bg.convert("RGB").save(out / "sidebar_expanded.png")
+    bg.convert("RGB").save(out / ("sidebar_expanded" + TAG + ".png"))
 
     # 2) 叠在真实三选一截图右侧（还原游戏内位置，逻辑分辨率 1706x960）
     one = _render_sidebar_alpha(payload, cfg, 1)
@@ -78,24 +81,25 @@ def main() -> int:
         x = 1706 - one.width - 10
         y = int(960 * 0.13)
         game.alpha_composite(one, (x, y))
-        game.convert("RGB").save(out / "sidebar_on_game.png")
+        game.convert("RGB").save(out / ("sidebar_on_game" + TAG + ".png"))
     else:
-        print("缺少真实对局截图，跳过 sidebar_on_game.png")
+        print("缺少真实对局截图，跳过 sidebar_on_game" + TAG + ".png")
 
     # 3) 主页面各页签（来自 render_home.py）
     src = ROOT / "logs" / "draft"
     for name in ("home_overview.png", "home_live_picks.png", "home_champions.png",
                  "home_augments.png", "home_settings.png"):
-        p = src / name
+        tagged = name[:-4] + TAG + ".png"
+        p = src / tagged
         if p.exists():
-            Image.open(p).convert("RGB").save(out / name)
+            Image.open(p).convert("RGB").save(out / tagged)
     # 4) 选人阶段可交互推荐浮窗（来自 render_draft.py）
     for src_name, dst_name in (("draftwin_follow.png", "draft_window_follow.png"),
                                ("draftwin_preview.png", "draft_window_preview.png"),
                                ("draftwin_collapsed.png", "draft_window_collapsed.png")):
-        p = src / src_name
+        p = src / (src_name[:-4] + TAG + ".png")
         if p.exists():
-            Image.open(p).convert("RGB").save(out / dst_name)
+            Image.open(p).convert("RGB").save(out / (dst_name[:-4] + TAG + ".png"))
     print("screenshots ->", out)
     return 0
 

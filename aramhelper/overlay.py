@@ -17,6 +17,7 @@ from PySide6.QtGui import (QBrush, QColor, QFont, QFontDatabase, QFontMetrics, Q
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon, QWidget
 
 from .paths import ASSETS_DIR
+from .theme import qc as _qc
 
 _TRAY_REFS: list = []   # 托盘图标 / 菜单必须保活，否则会被回收
 
@@ -110,7 +111,7 @@ def _lin(x1: float, y1: float, x2: float, y2: float, stops) -> QLinearGradient:
 
 
 def _shadow_text(p: QPainter, rect: QRectF, flags, text: str, color: QColor,
-                 shadow: QColor = QColor(0, 0, 0, 190), dy: float = 1.2) -> None:
+                 shadow: QColor = _qc(0, 0, 0, 190), dy: float = 1.2) -> None:
     """带 1px 下投影的文字（叠在游戏画面上也能看清，不需要大底板）。"""
     if not text:
         return
@@ -373,9 +374,9 @@ class OverlayWindow(QWidget):
             x = max(4.0, min(cx - bw / 2.0, max(4.0, W - bw - 4.0)))
             y = max(4.0, top - bh - 6.0)
             p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QColor(*bg))
+            p.setBrush(_qc(*bg))
             p.drawRoundedRect(QRectF(x, y, bw, bh), 8, 8)
-            p.setPen(QColor(*fg))
+            p.setPen(_qc(*fg))
             p.drawText(QRectF(x, y, bw, bh), Qt.AlignmentFlag.AlignCenter, text)
 
             # 1.5) 知识库提醒：无效/注意（三角叹号）/ 绝配（四角星），叠在评分徽章正上方
@@ -394,28 +395,28 @@ class OverlayWindow(QWidget):
                 wx = max(4.0, min(cx - ww / 2.0, max(4.0, W - ww - 4.0)))
                 wy = max(4.0, y - wh - 4.0)
                 p.setPen(Qt.PenStyle.NoPen)
-                p.setBrush(QColor(*wbg))
+                p.setBrush(_qc(*wbg))
                 p.drawRoundedRect(QRectF(wx, wy, ww, wh), 7, 7)
-                p.setBrush(QColor(*wbar))
+                p.setBrush(_qc(*wbar))
                 p.drawRoundedRect(QRectF(wx + 1.0, wy + 4.0, 3.0, wh - 8.0), 1.5, 1.5)
                 # 矢量图标
                 mx, my = wx + 7.0 + mark_w / 2.0, wy + wh / 2.0
                 if mark_kind == "star":
-                    p.setBrush(QColor(*wbar))
+                    p.setBrush(_qc(*wbar))
                     p.drawPath(_star_path(mx, my, 6.0, 2.4))
                 else:
-                    p.setBrush(QColor(*wbar))
-                    p.setPen(QPen(QColor(*wbar), 1.6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap,
+                    p.setBrush(_qc(*wbar))
+                    p.setPen(QPen(_qc(*wbar), 1.6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap,
                                   Qt.PenJoinStyle.RoundJoin))
                     tri = _poly_path([(mx, my - 5.2), (mx + 5.6, my + 4.6), (mx - 5.6, my + 4.6)])
                     p.drawPath(tri)
                     p.setPen(Qt.PenStyle.NoPen)
                     p.drawPath(tri)
                     p.setFont(_ui_font(6.5, bold=True))
-                    p.setPen(QColor(28, 14, 10))
+                    p.setPen(_qc(28, 14, 10))
                     p.drawText(QRectF(mx - 5.0, my - 1.6, 10.0, 7.5), Qt.AlignmentFlag.AlignCenter, "!")
                 p.setFont(wfont)
-                p.setPen(QColor(*wfg))
+                p.setPen(_qc(*wfg))
                 p.drawText(QRectF(wx + 7.0 + mark_w + 4.0, wy, tw + 6.0, wh),
                            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, wtxt)
 
@@ -431,9 +432,9 @@ class OverlayWindow(QWidget):
             x = max(4.0, (W - bw) / 2.0)
             y = max(4.0, float(banner.get("y") or (H * 0.80)) / dpr)
             p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QColor(120, 82, 20, 225) if banner.get("warn") else QColor(14, 42, 56, 222))
+            p.setBrush(_qc(120, 82, 20, 225) if banner.get("warn") else _qc(14, 42, 56, 222))
             p.drawRoundedRect(QRectF(x, y, bw, bh), 8, 8)
-            p.setPen(QColor(255, 245, 230))
+            p.setPen(_qc(255, 245, 230))
             p.drawText(QRectF(x, y, bw, bh), Qt.AlignmentFlag.AlignCenter, text)
 
         # 3) 出装面板（右侧中下）
@@ -448,9 +449,9 @@ class OverlayWindow(QWidget):
             x = max(8.0, W - bw - 20.0)
             y = max(8.0, H * 0.56)
             p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QColor(10, 30, 42, 204))
+            p.setBrush(_qc(10, 30, 42, 204))
             p.drawRoundedRect(QRectF(x, y, bw, bh), 10, 10)
-            p.setPen(QColor(232, 246, 250))
+            p.setPen(_qc(232, 246, 250))
             for i, s in enumerate(lines):
                 p.drawText(QRectF(x + 12, y + 8 + i * 20, tw + 4, 20),
                            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, s)
@@ -483,11 +484,11 @@ class OverlayWindow(QWidget):
                 x = (W - bw) / 2.0
                 y = 64.0
                 p.setPen(Qt.PenStyle.NoPen)
-                p.setBrush(QColor(*bg))
+                p.setBrush(_qc(*bg))
                 p.drawRoundedRect(QRectF(x, y, bw, bh), 10, 10)
-                p.setBrush(QColor(*accent))
+                p.setBrush(_qc(*accent))
                 p.drawRoundedRect(QRectF(x, y, 5, bh), 3, 3)
-                p.setPen(QColor(*fg))
+                p.setPen(_qc(*fg))
                 for i, s in enumerate(lines):
                     p.drawText(QRectF(x + 14, y + 9 + i * line_h, bw - 22, line_h),
                                Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, s)
@@ -537,16 +538,16 @@ class OverlayWindow(QWidget):
             dim = int((38 if big else 28) * u)
             if dim > 0:
                 p.setPen(Qt.PenStyle.NoPen)
-                p.setBrush(QColor(6, 5, 4, dim))
+                p.setBrush(_qc(6, 5, 4, dim))
                 p.drawRect(QRectF(0.0, 0.0, W, H))
             if 0.0 < u < 1.0:
                 rr = 92.0 - 34.0 * u + 18.0 * math.sin(u * math.pi)
                 alpha = int(165 * math.sin(u * math.pi) ** 0.7)
                 if alpha > 0:
                     p.setBrush(Qt.BrushStyle.NoBrush)
-                    p.setPen(QPen(QColor(255, 214, 130, min(255, alpha)), 1.6))
+                    p.setPen(QPen(_qc(255, 214, 130, min(255, alpha)), 1.6))
                     p.drawEllipse(QPointF(ax, ay), rr, rr)
-                    p.setPen(QPen(QColor(255, 232, 190, int(alpha * 0.55)), 1.0))
+                    p.setPen(QPen(_qc(255, 232, 190, int(alpha * 0.55)), 1.0))
                     p.drawEllipse(QPointF(ax, ay), rr * 0.72, rr * 0.72)
             # 屏息阶段先亮出眉题小字（大标题留到爆发）
             ey_alpha = int(210 * clamp((t - 0.12) / 0.20))
@@ -556,7 +557,7 @@ class OverlayWindow(QWidget):
                 ey_w = float(QFontMetrics(f_ey).horizontalAdvance(ey))
                 _shadow_text(p, QRectF((W - ey_w) / 2.0, max(46.0, ay - 150.0), ey_w + 4.0, 24.0),
                              Qt.AlignmentFlag.AlignCenter, ey,
-                             QColor(255, 222, 150, min(255, ey_alpha)))
+                             _qc(255, 222, 150, min(255, ey_alpha)))
 
         tp = t - 0.40
         if tp < 0.0:
@@ -575,9 +576,9 @@ class OverlayWindow(QWidget):
                 (W, 0.0, W - hgt, 0.0, QRectF(W - hgt, 0.0, hgt, H)),
             ):
                 g = QLinearGradient(x1, y1, x2, y2)
-                g.setColorAt(0.0, QColor(255, 198, 96, min(255, edge_a)))
-                g.setColorAt(0.42, QColor(255, 168, 70, int(edge_a * 0.35)))
-                g.setColorAt(1.0, QColor(255, 150, 60, 0))
+                g.setColorAt(0.0, _qc(255, 198, 96, min(255, edge_a)))
+                g.setColorAt(0.42, _qc(255, 168, 70, int(edge_a * 0.35)))
+                g.setColorAt(1.0, _qc(255, 150, 60, 0))
                 p.setPen(Qt.PenStyle.NoPen)
                 p.setBrush(QBrush(g))
                 p.drawRect(rect)
@@ -593,7 +594,7 @@ class OverlayWindow(QWidget):
             if ra <= 2:
                 continue
             p.setBrush(Qt.BrushStyle.NoBrush)
-            p.setPen(QPen(QColor(255, 214, 130, min(255, ra)), 2.4 if k == 0 else 1.3))
+            p.setPen(QPen(_qc(255, 214, 130, min(255, ra)), 2.4 if k == 0 else 1.3))
             p.drawEllipse(QPointF(ax, ay), rr, rr)
         star_u = clamp(tp / 0.22)
         star_e = 1.0 - (1.0 - star_u) ** 3
@@ -601,9 +602,9 @@ class OverlayWindow(QWidget):
         sa = int((230 if big else 190) * fade * clamp(tp / 0.08))
         if sa > 2:
             p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QColor(255, 204, 112, min(255, int(sa * 0.28))))
+            p.setBrush(_qc(255, 204, 112, min(255, int(sa * 0.28))))
             p.drawPath(_star_path(ax, ay, star_r * 1.75, star_r * 0.38))
-            p.setBrush(QColor(255, 236, 186, min(255, sa)))
+            p.setBrush(_qc(255, 236, 186, min(255, sa)))
             p.drawPath(_star_path(ax, ay, star_r, star_r * 0.22))
 
         # 3) 粒子（确定性伪随机：同一张卡每帧轨迹一致）
@@ -632,7 +633,7 @@ class OverlayWindow(QWidget):
                 col = (255, 214, 120) if i % 3 else (255, 246, 220)
                 if big and i % 5 == 0:
                     col = (255, 172, 92)
-                p.setBrush(QColor(col[0], col[1], col[2], min(255, al)))
+                p.setBrush(_qc(col[0], col[1], col[2], min(255, al)))
                 if i % 4 == 0:
                     p.drawPath(_star_path(px, py, size * 2.1, size * 0.6))
                 else:
@@ -660,27 +661,27 @@ class OverlayWindow(QWidget):
         p.translate(-pcx, -pcy)
         pr = QRectF(pcx - pw / 2.0, pcy - ph / 2.0, pw, ph)
         if big:
-            p.setPen(QPen(QColor(255, 196, 96, int(alpha_pl * 0.26)), 7.0))
+            p.setPen(QPen(_qc(255, 196, 96, int(alpha_pl * 0.26)), 7.0))
             p.setBrush(Qt.BrushStyle.NoBrush)
             p.drawPath(_rrect_path(pr.x(), pr.y(), pr.width(), pr.height(), 16.0))
         g = QLinearGradient(pr.x(), pr.y(), pr.x(), pr.y() + pr.height())
-        g.setColorAt(0.0, QColor(46, 34, 16, int(alpha_pl * 0.93)))
-        g.setColorAt(0.5, QColor(20, 16, 10, int(alpha_pl * 0.92)))
-        g.setColorAt(1.0, QColor(11, 10, 8, int(alpha_pl * 0.90)))
+        g.setColorAt(0.0, _qc(46, 34, 16, int(alpha_pl * 0.93)))
+        g.setColorAt(0.5, _qc(20, 16, 10, int(alpha_pl * 0.92)))
+        g.setColorAt(1.0, _qc(11, 10, 8, int(alpha_pl * 0.90)))
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(QBrush(g))
         p.drawPath(_rrect_path(pr.x(), pr.y(), pr.width(), pr.height(), 14.0))
         p.setBrush(Qt.BrushStyle.NoBrush)
-        p.setPen(QPen(QColor(255, 214, 130, int(alpha_pl * 0.88)), 1.5))
+        p.setPen(QPen(_qc(255, 214, 130, int(alpha_pl * 0.88)), 1.5))
         p.drawPath(_rrect_path(pr.x(), pr.y(), pr.width(), pr.height(), 14.0))
         # 高光扫过
         sweep = clamp((tp - 0.10) / 0.42)
         if sweep < 1.0:
             sx = pr.x() - 120.0 + (pr.width() + 240.0) * sweep
             gs = QLinearGradient(sx - 60.0, 0.0, sx + 60.0, 0.0)
-            gs.setColorAt(0.0, QColor(255, 236, 190, 0))
-            gs.setColorAt(0.5, QColor(255, 236, 190, int(alpha_pl * 0.22)))
-            gs.setColorAt(1.0, QColor(255, 236, 190, 0))
+            gs.setColorAt(0.0, _qc(255, 236, 190, 0))
+            gs.setColorAt(0.5, _qc(255, 236, 190, int(alpha_pl * 0.22)))
+            gs.setColorAt(1.0, _qc(255, 236, 190, 0))
             p.save()
             p.setClipPath(_rrect_path(pr.x(), pr.y(), pr.width(), pr.height(), 14.0))
             p.setPen(Qt.PenStyle.NoPen)
@@ -695,7 +696,7 @@ class OverlayWindow(QWidget):
         if eyebrow:
             f_eb = _ui_font(10.5, bold=True)
             p.setFont(f_eb)
-            p.setPen(QColor(255, 190, 92, alpha_pl))
+            p.setPen(_qc(255, 190, 92, alpha_pl))
             p.drawText(QRectF(pr.x(), pr.y() + 10.0, pr.width(), 18.0), align_c,
                        el(f_eb, eyebrow, tw_avail))
         # 大标题
@@ -704,20 +705,20 @@ class OverlayWindow(QWidget):
         hd_rect = QRectF(pr.x() + 12.0, pr.y() + 29.0, pr.width() - 24.0, 40.0)
         p.setFont(f_hd)
         head_s = el(f_hd, head, tw_avail)
-        p.setPen(QColor(0, 0, 0, int(alpha_pl * 0.72)))
+        p.setPen(_qc(0, 0, 0, int(alpha_pl * 0.72)))
         p.drawText(hd_rect.translated(0.0, 1.8), align_c, head_s)
-        p.setPen(QColor(255, 236, 190, alpha_pl))
+        p.setPen(_qc(255, 236, 190, alpha_pl))
         p.drawText(hd_rect, align_c, head_s)
         # 副标题
         f_sb = _ui_font(9.8)
         p.setFont(f_sb)
-        p.setPen(QColor(220, 208, 188, alpha_pl))
+        p.setPen(_qc(220, 208, 188, alpha_pl))
         p.drawText(QRectF(pr.x() + 16.0, pr.y() + 70.0, pr.width() - 32.0, 18.0), align_c,
                    el(f_sb, str(cel.get("sub") or ""), tw_avail))
         # 点评
         f_pr = _ui_font(11.2, bold=True)
         p.setFont(f_pr)
-        p.setPen(QColor(255, 210, 124, alpha_pl))
+        p.setPen(_qc(255, 210, 124, alpha_pl))
         p.drawText(QRectF(pr.x() + 16.0, pr.y() + 90.0, pr.width() - 32.0, 20.0), align_c,
                    el(f_pr, str(cel.get("praise") or ""), tw_avail))
         # 联动进度槽（若这张牌参与特殊联动）
@@ -732,20 +733,20 @@ class OverlayWindow(QWidget):
                         f" · 差 {miss[0] if miss else '搭档'}")
             f_pg = _ui_font(8.5, bold=True)
             p.setFont(f_pg)
-            p.setPen(QColor(240, 220, 180, int(alpha_pl * 0.92)))
+            p.setPen(_qc(240, 220, 180, int(alpha_pl * 0.92)))
             p.drawText(QRectF(pr.x() + 24.0, by - 15.0, pr.width() - 48.0, 14.0),
                        Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
                        el(f_pg, ptxt, pr.width() - 48.0))
             bar = QRectF(pr.x() + 24.0, by + 2.0, pr.width() - 48.0, 7.0)
             p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QColor(255, 255, 255, int(alpha_pl * 0.14)))
+            p.setBrush(_qc(255, 255, 255, int(alpha_pl * 0.14)))
             p.drawPath(_rrect_path(bar.x(), bar.y(), bar.width(), bar.height(), 3.5))
             frac = clamp(float(prog.get("filled") or 0.0)) * clamp(tp / 0.55)
             if frac > 0.0:
                 fw = max(3.0, bar.width() * frac)
                 gb = QLinearGradient(bar.x(), 0.0, bar.x() + bar.width(), 0.0)
-                gb.setColorAt(0.0, QColor(255, 182, 80, alpha_pl))
-                gb.setColorAt(1.0, QColor(255, 232, 160, alpha_pl))
+                gb.setColorAt(0.0, _qc(255, 182, 80, alpha_pl))
+                gb.setColorAt(1.0, _qc(255, 232, 160, alpha_pl))
                 p.setBrush(QBrush(gb))
                 p.drawPath(_rrect_path(bar.x(), bar.y(), fw, bar.height(), 3.5))
         p.restore()
@@ -774,12 +775,12 @@ class OverlayWindow(QWidget):
 
     # ---- 方案 A：海克斯切角（深青底 + 45° 切角卡片 + 青色线 + 菱形排名徽章）
     def _arch_hextech(self, p: QPainter, W: float, H: float, data: dict, rows: list[dict]) -> None:
-        GOLD_HI = QColor(195, 255, 247)
-        GOLD_DIM = QColor(86, 168, 182)
-        TXT = QColor(233, 247, 251)
-        DIM = QColor(142, 172, 188)
-        GREEN = QColor(111, 230, 214)
-        RED = QColor(255, 138, 128)
+        GOLD_HI = _qc(195, 255, 247)
+        GOLD_DIM = _qc(86, 168, 182)
+        TXT = _qc(233, 247, 251)
+        DIM = _qc(142, 172, 188)
+        GREEN = _qc(111, 230, 214)
+        RED = _qc(255, 138, 128)
         footer = str(data.get("footer") or "")
 
         f_title = _ui_font(13.5, bold=True)
@@ -827,21 +828,21 @@ class OverlayWindow(QWidget):
         panel = _cut_path(x0, y0, pw, ph, 15.0)
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(QBrush(_lin(0, y0, 0, y0 + ph, [
-            (0.0, QColor(14, 40, 56, 246)), (0.55, QColor(8, 26, 38, 242)), (1.0, QColor(6, 18, 28, 242))])))
+            (0.0, _qc(14, 40, 56, 246)), (0.55, _qc(8, 26, 38, 242)), (1.0, _qc(6, 18, 28, 242))])))
         p.drawPath(panel)
         p.setBrush(Qt.BrushStyle.NoBrush)
-        p.setPen(QPen(QColor(111, 230, 214, 205), 1.2))
+        p.setPen(QPen(_qc(111, 230, 214, 205), 1.2))
         p.drawPath(panel)
-        p.setPen(QPen(QColor(111, 230, 214, 42), 0.8))
+        p.setPen(QPen(_qc(111, 230, 214, 42), 0.8))
         p.drawPath(_cut_path(x0 + 3.8, y0 + 3.8, pw - 7.6, ph - 7.6, 12.0))
 
         # 标题：金菱形 + 金色标题 + 右侧小字
         tcy = y0 + 22.5
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(QBrush(_lin(x0 + pad, tcy - 6, x0 + pad + 13, tcy + 6, [
-            (0.0, QColor(205, 255, 250)), (1.0, QColor(52, 150, 168))])))
+            (0.0, _qc(205, 255, 250)), (1.0, _qc(52, 150, 168))])))
         p.drawPath(_diamond_path(x0 + pad + 6.5, tcy, 6.5))
-        p.setBrush(QColor(6, 34, 42))
+        p.setBrush(_qc(6, 34, 42))
         p.drawPath(_diamond_path(x0 + pad + 6.5, tcy, 2.3))
         p.setFont(f_title)
         p.setPen(GOLD_HI)
@@ -851,12 +852,12 @@ class OverlayWindow(QWidget):
                    Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
                    fm_title.elidedText(head_txt, Qt.TextElideMode.ElideRight, int(tw)))
         p.setFont(f_small)
-        p.setPen(QColor(140, 196, 206))
+        p.setPen(_qc(140, 196, 206))
         p.drawText(QRectF(x0 + pw - pad - sw - 2.0, y0 + 9.0, sw + 2.0, 27.0),
                    Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, small_txt)
         ly = y0 + 40.5
         p.setPen(QPen(QBrush(_lin(x0 + pad, 0, x0 + pw - pad, 0, [
-            (0.0, QColor(111, 230, 214, 130)), (0.6, QColor(111, 230, 214, 42)), (1.0, QColor(111, 230, 214, 0))])), 1.0))
+            (0.0, _qc(111, 230, 214, 130)), (0.6, _qc(111, 230, 214, 42)), (1.0, _qc(111, 230, 214, 0))])), 1.0))
         p.drawLine(QPointF(x0 + pad, ly), QPointF(x0 + pw - pad, ly))
 
         yy = y0 + head_h
@@ -864,31 +865,31 @@ class OverlayWindow(QWidget):
             main = (i == 0)
             weak = bool(r.get("weak"))
             if main:
-                p.setPen(QPen(QColor(111, 230, 214, 100), 1.0))
+                p.setPen(QPen(_qc(111, 230, 214, 100), 1.0))
                 p.setBrush(QBrush(_lin(x0 + 8, 0, x0 + pw - 8, 0, [
-                    (0.0, QColor(18, 62, 74, 236)), (0.45, QColor(14, 40, 54, 236)), (1.0, QColor(10, 30, 44, 220))])))
+                    (0.0, _qc(18, 62, 74, 236)), (0.45, _qc(14, 40, 54, 236)), (1.0, _qc(10, 30, 44, 220))])))
                 p.drawPath(_cut_path(x0 + 8, yy + 3, pw - 16, row_h - 6, 7.0))
                 p.setPen(Qt.PenStyle.NoPen)
                 p.setBrush(QBrush(_lin(0, yy + 12, 0, yy + row_h - 12, [
-                    (0.0, QColor(170, 250, 242)), (1.0, QColor(50, 150, 164))])))
+                    (0.0, _qc(170, 250, 242)), (1.0, _qc(50, 150, 164))])))
                 p.drawRoundedRect(QRectF(x0 + 13.0, yy + 12.0, 3.2, row_h - 24.0), 1.6, 1.6)
             elif i > 0:
-                p.setPen(QPen(QColor(255, 255, 255, 16), 1.0))
+                p.setPen(QPen(_qc(255, 255, 255, 16), 1.0))
                 p.drawLine(QPointF(x0 + pad, yy + 2.0), QPointF(x0 + pw - pad, yy + 2.0))
 
             # 菱形排名徽章
             rcx, rcy = x0 + pad + 13.0, yy + 29.0
             if main:
-                p.setPen(QPen(QColor(195, 255, 250, 195), 1.0))
+                p.setPen(QPen(_qc(195, 255, 250, 195), 1.0))
                 p.setBrush(QBrush(_lin(rcx - 13, rcy - 13, rcx + 13, rcy + 13, [
-                    (0.0, QColor(190, 255, 248)), (0.5, QColor(92, 212, 202)), (1.0, QColor(40, 120, 138))])))
+                    (0.0, _qc(190, 255, 248)), (0.5, _qc(92, 212, 202)), (1.0, _qc(40, 120, 138))])))
                 p.drawPath(_diamond_path(rcx, rcy, 13.0))
-                rank_col = QColor(6, 34, 42)
+                rank_col = _qc(6, 34, 42)
             else:
-                p.setPen(QPen(QColor(86, 170, 184, 205), 1.0))
-                p.setBrush(QColor(11, 32, 46, 255))
+                p.setPen(QPen(_qc(86, 170, 184, 205), 1.0))
+                p.setBrush(_qc(11, 32, 46, 255))
                 p.drawPath(_diamond_path(rcx, rcy, 13.0))
-                rank_col = QColor(170, 215, 222) if weak else QColor(111, 230, 214)
+                rank_col = _qc(170, 215, 222) if weak else _qc(111, 230, 214)
             p.setFont(f_rank)
             p.setPen(rank_col)
             p.drawText(QRectF(rcx - 12.0, rcy - 12.0, 24.0, 24.0), Qt.AlignmentFlag.AlignCenter,
@@ -900,13 +901,13 @@ class OverlayWindow(QWidget):
             rx = x0 + pw - pad
             if win_t:
                 wwin = float(fm_stat.horizontalAdvance(win_t))
-                p.setPen(GREEN if (main and not weak) else (RED if weak else QColor(192, 220, 232)))
+                p.setPen(GREEN if (main and not weak) else (RED if weak else _qc(192, 220, 232)))
                 p.drawText(QRectF(rx - wwin, yy + 15.0, wwin, 24.0),
                            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, win_t)
                 rx -= wwin + 10.0
             if pick_t:
                 wpick = float(fm_stat.horizontalAdvance(pick_t))
-                p.setPen(QColor(176, 226, 232) if not weak else QColor(150, 190, 200))
+                p.setPen(_qc(176, 226, 232) if not weak else _qc(150, 190, 200))
                 p.drawText(QRectF(rx - wpick, yy + 15.0, wpick, 24.0),
                            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, pick_t)
                 rx -= wpick
@@ -919,7 +920,7 @@ class OverlayWindow(QWidget):
             tag_w = (float(fm_tag.horizontalAdvance(tag)) + 13.0) if tag else 0.0
             name_avail = max(40.0, stats_left - 10.0 - nx - (tag_w + 7.0 if tag else 0.0))
             p.setFont(f_name)
-            p.setPen(GOLD_HI if main else (QColor(190, 220, 228) if weak else TXT))
+            p.setPen(GOLD_HI if main else (_qc(190, 220, 228) if weak else TXT))
             shown = fm_name.elidedText(name, Qt.TextElideMode.ElideRight, int(name_avail))
             p.drawText(QRectF(nx, yy + 14.0, name_avail, 24.0),
                        Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, shown)
@@ -929,14 +930,14 @@ class OverlayWindow(QWidget):
                 pill = _rrect_path(tx, ty, tag_w, 18.0, 4.0)
                 p.setPen(Qt.PenStyle.NoPen)
                 if main:
-                    p.setBrush(QColor(111, 230, 214))
-                    tc = QColor(6, 34, 42)
+                    p.setBrush(_qc(111, 230, 214))
+                    tc = _qc(6, 34, 42)
                 elif weak:
-                    p.setBrush(QColor(96, 40, 44, 205))
-                    tc = QColor(255, 160, 150)
+                    p.setBrush(_qc(96, 40, 44, 205))
+                    tc = _qc(255, 160, 150)
                 else:
-                    p.setBrush(QColor(30, 72, 90, 200))
-                    tc = QColor(188, 220, 232)
+                    p.setBrush(_qc(30, 72, 90, 200))
+                    tc = _qc(188, 220, 232)
                 p.drawPath(pill)
                 p.setFont(f_tag)
                 p.setPen(tc)
@@ -947,16 +948,16 @@ class OverlayWindow(QWidget):
             cy = yy + 46.0
             vx = x0 + pad + vx_off
             p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QColor(111, 230, 214, 220))
+            p.setBrush(_qc(111, 230, 214, 220))
             p.drawPath(_diamond_path(x0 + pad + 5.0, cy + 10.0, 3.2))
             p.setFont(f_lbl)
-            p.setPen(QColor(110, 180, 194))
+            p.setPen(_qc(110, 180, 194))
             p.drawText(QRectF(x0 + pad + 13.0, cy, 28.0, 20.0),
                        Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, "核心")
             core_items = _arch_core_items(r)
             if core_items:
                 _draw_inline_items(p, vx, cy, limit, core_items, f_core, fm_core,
-                                   QColor(226, 244, 250), GOLD_DIM, " + ")
+                                   _qc(226, 244, 250), GOLD_DIM, " + ")
             else:
                 p.setFont(f_core)
                 p.setPen(DIM)
@@ -970,11 +971,11 @@ class OverlayWindow(QWidget):
             if nxt:
                 ny = yy + 67.0
                 p.setFont(f_lbl)
-                p.setPen(QColor(134, 160, 178))
+                p.setPen(_qc(134, 160, 178))
                 p.drawText(QRectF(x0 + pad + 13.0, ny, 28.0, 18.0),
                            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, "后续")
                 p.setFont(f_next)
-                p.setPen(QColor(156, 188, 204))
+                p.setPen(_qc(156, 188, 204))
                 ntext = " → ".join(nxt)
                 p.drawText(QRectF(vx, ny, limit - vx, 18.0),
                            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
@@ -983,17 +984,17 @@ class OverlayWindow(QWidget):
 
         if footer:
             fy = y0 + head_h + row_h * len(rows) + 4.0
-            p.setPen(QPen(QColor(255, 255, 255, 16), 1.0))
+            p.setPen(QPen(_qc(255, 255, 255, 16), 1.0))
             p.drawLine(QPointF(x0 + pad, fy), QPointF(x0 + pw - pad, fy))
             p.setFont(f_small)
-            p.setPen(QColor(122, 152, 170))
+            p.setPen(_qc(122, 152, 170))
             p.drawText(QRectF(x0 + pad, fy + 5.0, pw - pad * 2, 18.0),
                        Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
                        fm_small.elidedText(footer, Qt.TextElideMode.ElideRight, int(pw - pad * 2)))
 
     # ---- 方案 B：极光琉璃（每行独立圆角玻璃卡 + 极光渐变描边 + 奖牌排名 + 数据胶囊）
     def _arch_glass(self, p: QPainter, W: float, H: float, data: dict, rows: list[dict]) -> None:
-        TXT = QColor(240, 250, 252)
+        TXT = _qc(240, 250, 252)
         footer = str(data.get("footer") or "")
         f_tag = _ui_font(9.5, bold=True)
         f_title = _ui_font(13.5, bold=True)
@@ -1049,10 +1050,10 @@ class OverlayWindow(QWidget):
         badge = _rrect_path(x0, by, badge_w, 22.0, 6.0)
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(QBrush(_lin(x0, by, x0 + badge_w, by + 22.0, [
-            (0.0, QColor(111, 230, 214)), (1.0, QColor(127, 185, 255))])))
+            (0.0, _qc(111, 230, 214)), (1.0, _qc(127, 185, 255))])))
         p.drawPath(badge)
         p.setFont(f_tag)
-        p.setPen(QColor(4, 26, 32))
+        p.setPen(_qc(4, 26, 32))
         p.drawText(QRectF(x0, by, badge_w, 22.0), Qt.AlignmentFlag.AlignCenter, "流派")
 
         tx = x0 + badge_w + 10.0
@@ -1061,10 +1062,10 @@ class OverlayWindow(QWidget):
         p.setFont(f_title)
         _shadow_text(p, QRectF(tx, y0 + 2.0, tw, 26.0),
                      Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
-                     fm_title.elidedText(head_txt, Qt.TextElideMode.ElideRight, int(tw)), QColor(246, 252, 254))
+                     fm_title.elidedText(head_txt, Qt.TextElideMode.ElideRight, int(tw)), _qc(246, 252, 254))
         p.setFont(f_small)
         _shadow_text(p, QRectF(x0 + pw - sw - 2.0, y0 + 2.0, sw + 2.0, 26.0),
-                     Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, small_txt, QColor(198, 226, 238))
+                     Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, small_txt, _qc(198, 226, 238))
 
         cy = y0 + head_h
         for i, r in enumerate(rows):
@@ -1073,33 +1074,33 @@ class OverlayWindow(QWidget):
             if main:
                 p.setPen(Qt.PenStyle.NoPen)
                 p.setBrush(QBrush(_lin(x0, cy, x0 + pw, cy + card_h, [
-                    (0.0, QColor(111, 230, 214, 238)), (0.55, QColor(127, 185, 255, 230)),
-                    (1.0, QColor(196, 165, 255, 205))])))
+                    (0.0, _qc(111, 230, 214, 238)), (0.55, _qc(127, 185, 255, 230)),
+                    (1.0, _qc(196, 165, 255, 205))])))
                 p.drawPath(_rrect_path(x0, cy, pw, card_h, 14.0))
                 inset = 1.7
             else:
                 p.setPen(Qt.PenStyle.NoPen)
-                p.setBrush(QColor(255, 255, 255, 30))
+                p.setBrush(_qc(255, 255, 255, 30))
                 p.drawPath(_rrect_path(x0, cy, pw, card_h, 14.0))
                 inset = 1.2
             p.setPen(Qt.PenStyle.NoPen)
             p.setBrush(QBrush(_lin(0, cy, 0, cy + card_h, [
-                (0.0, QColor(18, 52, 68, 238) if main else QColor(14, 40, 54, 228)),
-                (0.55, QColor(12, 34, 48, 228) if main else QColor(10, 30, 44, 220)),
-                (1.0, QColor(8, 24, 36, 224) if main else QColor(8, 22, 32, 214))])))
+                (0.0, _qc(18, 52, 68, 238) if main else _qc(14, 40, 54, 228)),
+                (0.55, _qc(12, 34, 48, 228) if main else _qc(10, 30, 44, 220)),
+                (1.0, _qc(8, 24, 36, 224) if main else _qc(8, 22, 32, 214))])))
             p.drawPath(_rrect_path(x0 + inset, cy + inset, pw - inset * 2, card_h - inset * 2, 14.0 - inset))
             p.setPen(QPen(QBrush(_lin(x0 + 22, 0, x0 + pw - 22, 0, [
-                (0.0, QColor(255, 255, 255, 0)), (0.5, QColor(255, 255, 255, 56 if main else 26)),
-                (1.0, QColor(255, 255, 255, 0))])), 1.0))
+                (0.0, _qc(255, 255, 255, 0)), (0.5, _qc(255, 255, 255, 56 if main else 26)),
+                (1.0, _qc(255, 255, 255, 0))])), 1.0))
             p.drawLine(QPointF(x0 + 20, cy + 2.6), QPointF(x0 + pw - 20, cy + 2.6))
 
             # 左侧稀有度竖条
             if main:
-                bar = _lin(0, cy + 16, 0, cy + card_h - 16, [(0.0, QColor(111, 230, 214)), (1.0, QColor(127, 185, 255))])
+                bar = _lin(0, cy + 16, 0, cy + card_h - 16, [(0.0, _qc(111, 230, 214)), (1.0, _qc(127, 185, 255))])
             elif weak:
-                bar = _lin(0, cy + 16, 0, cy + card_h - 16, [(0.0, QColor(230, 120, 116)), (1.0, QColor(112, 58, 66))])
+                bar = _lin(0, cy + 16, 0, cy + card_h - 16, [(0.0, _qc(230, 120, 116)), (1.0, _qc(112, 58, 66))])
             else:
-                bar = _lin(0, cy + 16, 0, cy + card_h - 16, [(0.0, QColor(120, 180, 210)), (1.0, QColor(70, 120, 160))])
+                bar = _lin(0, cy + 16, 0, cy + card_h - 16, [(0.0, _qc(120, 180, 210)), (1.0, _qc(70, 120, 160))])
             p.setPen(Qt.PenStyle.NoPen)
             p.setBrush(QBrush(bar))
             p.drawRoundedRect(QRectF(x0 + 11.0, cy + 16.0, 4.5, card_h - 32.0), 2.2, 2.2)
@@ -1108,16 +1109,16 @@ class OverlayWindow(QWidget):
             mcx, mcy = x0 + 42.0, cy + 28.0
             if main:
                 medal = _lin(mcx - 13, mcy - 13, mcx + 13, mcy + 13, [
-                    (0.0, QColor(205, 255, 248)), (1.0, QColor(52, 150, 164))])
-                mc = QColor(4, 30, 38)
+                    (0.0, _qc(205, 255, 248)), (1.0, _qc(52, 150, 164))])
+                mc = _qc(4, 30, 38)
             elif weak:
                 medal = _lin(mcx - 13, mcy - 13, mcx + 13, mcy + 13, [
-                    (0.0, QColor(190, 214, 218)), (1.0, QColor(124, 88, 92))])
-                mc = QColor(28, 14, 16)
+                    (0.0, _qc(190, 214, 218)), (1.0, _qc(124, 88, 92))])
+                mc = _qc(28, 14, 16)
             else:
                 medal = _lin(mcx - 13, mcy - 13, mcx + 13, mcy + 13, [
-                    (0.0, QColor(224, 250, 250)), (1.0, QColor(130, 170, 190))])
-                mc = QColor(10, 30, 42)
+                    (0.0, _qc(224, 250, 250)), (1.0, _qc(130, 170, 190))])
+                mc = _qc(10, 30, 42)
             p.setPen(Qt.PenStyle.NoPen)
             p.setBrush(QBrush(medal))
             p.drawEllipse(QPointF(mcx, mcy), 13.0, 13.0)
@@ -1132,10 +1133,10 @@ class OverlayWindow(QWidget):
             ny = cy + 11.0
             p.setFont(f_stat)
             if win_t:
-                win_col = (QColor(111, 230, 214) if (main and not weak)
-                           else (QColor(255, 138, 128) if weak else QColor(188, 222, 236)))
-                win_bg = (QColor(111, 230, 214, 46) if (main and not weak)
-                          else (QColor(200, 80, 80, 72) if weak else QColor(92, 130, 160, 72)))
+                win_col = (_qc(111, 230, 214) if (main and not weak)
+                           else (_qc(255, 138, 128) if weak else _qc(188, 222, 236)))
+                win_bg = (_qc(111, 230, 214, 46) if (main and not weak)
+                          else (_qc(200, 80, 80, 72) if weak else _qc(92, 130, 160, 72)))
                 cw = float(fm_stat.horizontalAdvance(win_t)) + 20.0
                 p.setPen(Qt.PenStyle.NoPen)
                 p.setBrush(win_bg)
@@ -1144,8 +1145,8 @@ class OverlayWindow(QWidget):
                 p.drawText(QRectF(rx - cw, ny, cw, 21.0), Qt.AlignmentFlag.AlignCenter, win_t)
                 rx -= cw + 5.0
             if pick_t:
-                pick_col = QColor(195, 255, 247) if main else QColor(190, 224, 236)
-                pick_bg = QColor(111, 230, 214, 48) if main else QColor(90, 130, 160, 72)
+                pick_col = _qc(195, 255, 247) if main else _qc(190, 224, 236)
+                pick_bg = _qc(111, 230, 214, 48) if main else _qc(90, 130, 160, 72)
                 cw = float(fm_stat.horizontalAdvance(pick_t)) + 20.0
                 p.setPen(Qt.PenStyle.NoPen)
                 p.setBrush(pick_bg)
@@ -1162,7 +1163,7 @@ class OverlayWindow(QWidget):
             tag_w = (float(fm_tag.horizontalAdvance(tag)) + 12.0) if tag else 0.0
             name_avail = max(40.0, stats_left - 8.0 - nx - (tag_w + 6.0 if tag else 0.0))
             p.setFont(f_name)
-            p.setPen(QColor(195, 255, 247) if main else (QColor(195, 255, 247) if weak else TXT))
+            p.setPen(_qc(195, 255, 247) if main else (_qc(195, 255, 247) if weak else TXT))
             shown = fm_name.elidedText(name, Qt.TextElideMode.ElideRight, int(name_avail))
             p.drawText(QRectF(nx, ny, name_avail, 23.0),
                        Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, shown)
@@ -1171,14 +1172,14 @@ class OverlayWindow(QWidget):
                 ty = ny + 2.0
                 p.setPen(Qt.PenStyle.NoPen)
                 if main:
-                    p.setBrush(QColor(111, 230, 214, 58))
-                    tc = QColor(180, 255, 246)
+                    p.setBrush(_qc(111, 230, 214, 58))
+                    tc = _qc(180, 255, 246)
                 elif weak:
-                    p.setBrush(QColor(200, 80, 80, 76))
-                    tc = QColor(255, 160, 150)
+                    p.setBrush(_qc(200, 80, 80, 76))
+                    tc = _qc(255, 160, 150)
                 else:
-                    p.setBrush(QColor(127, 185, 255, 58))
-                    tc = QColor(178, 220, 246)
+                    p.setBrush(_qc(127, 185, 255, 58))
+                    tc = _qc(178, 220, 246)
                 p.drawPath(_rrect_path(tx, ty, tag_w, 18.0, 9.0))
                 p.setFont(f_tag)
                 p.setPen(tc)
@@ -1190,16 +1191,16 @@ class OverlayWindow(QWidget):
             ky2 = cy + 69.0
             vx = nx + vx_off
             p.setFont(f_lbl)
-            p.setPen(QColor(140, 190, 206) if not weak else QColor(156, 178, 190))
+            p.setPen(_qc(140, 190, 206) if not weak else _qc(156, 178, 190))
             p.drawText(QRectF(nx, ky, 32.0, 19.0),
                        Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, "核心")
             core_items = _arch_core_items(r)
             if core_items:
                 _draw_inline_items(p, vx, ky, limit, core_items, f_core, fm_core,
-                                   QColor(232, 246, 250), QColor(146, 186, 204), " + ")
+                                   _qc(232, 246, 250), _qc(146, 186, 204), " + ")
             else:
                 p.setFont(f_core)
-                p.setPen(QColor(130, 156, 172))
+                p.setPen(_qc(130, 156, 172))
                 p.drawText(QRectF(vx, ky, limit - vx, 19.0),
                            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
                            fm_core.elidedText(str(r.get("core") or ""), Qt.TextElideMode.ElideRight,
@@ -1207,11 +1208,11 @@ class OverlayWindow(QWidget):
             nxt = _arch_next_items(r)
             if nxt:
                 p.setFont(f_lbl)
-                p.setPen(QColor(120, 152, 172))
+                p.setPen(_qc(120, 152, 172))
                 p.drawText(QRectF(nx, ky2, 32.0, 18.0),
                            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, "后续")
                 p.setFont(f_next)
-                p.setPen(QColor(164, 194, 210))
+                p.setPen(_qc(164, 194, 210))
                 ntext = " → ".join(nxt)
                 p.drawText(QRectF(vx, ky2, limit - vx, 18.0),
                            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
@@ -1224,11 +1225,11 @@ class OverlayWindow(QWidget):
             _shadow_text(p, QRectF(x0 + 4.0, fy, pw, 18.0),
                          Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
                          fm_small.elidedText(footer, Qt.TextElideMode.ElideRight, int(pw)),
-                         QColor(158, 184, 200))
+                         _qc(158, 184, 200))
 
     # ---- 方案 C：斜切 HUD（无大底板 + 平行四边形斜带 + 大号青色编号 + 更高透明感）
     def _arch_hud(self, p: QPainter, W: float, H: float, data: dict, rows: list[dict]) -> None:
-        TXT = QColor(238, 248, 252)
+        TXT = _qc(238, 248, 252)
         footer = str(data.get("footer") or "")
         f_tag = _ui_font(9.5, bold=True)
         f_title = _ui_font(13.5, bold=True)
@@ -1277,10 +1278,10 @@ class OverlayWindow(QWidget):
         tp = _cut_path(x0, y0 + 1.0, lbl_w, 23.0, 5.0)
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(QBrush(_lin(x0, y0 + 1, x0 + lbl_w, y0 + 24, [
-            (0.0, QColor(195, 255, 247)), (1.0, QColor(52, 150, 164))])))
+            (0.0, _qc(195, 255, 247)), (1.0, _qc(52, 150, 164))])))
         p.drawPath(tp)
         p.setFont(f_tag)
-        p.setPen(QColor(4, 30, 38))
+        p.setPen(_qc(4, 30, 38))
         p.drawText(QRectF(x0, y0 + 1.0, lbl_w, 23.0), Qt.AlignmentFlag.AlignCenter, "流派")
 
         tx = x0 + lbl_w + 10.0
@@ -1289,10 +1290,10 @@ class OverlayWindow(QWidget):
         p.setFont(f_title)
         _shadow_text(p, QRectF(tx, y0, tw, 26.0),
                      Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
-                     fm_title.elidedText(head_txt, Qt.TextElideMode.ElideRight, int(tw)), QColor(246, 252, 254))
+                     fm_title.elidedText(head_txt, Qt.TextElideMode.ElideRight, int(tw)), _qc(246, 252, 254))
         p.setFont(f_small)
         _shadow_text(p, QRectF(x0 + pw - sw - 2.0, y0, sw + 2.0, 26.0),
-                     Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, small_txt, QColor(200, 226, 238))
+                     Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, small_txt, _qc(200, 226, 238))
 
         yy = y0 + head_h
         for i, r in enumerate(rows):
@@ -1302,12 +1303,12 @@ class OverlayWindow(QWidget):
                               (x0 + pw - 8.0, yy + row_h), (x0, yy + row_h)])
             if main:
                 grad = _lin(x0, yy, x0 + pw, yy, [
-                    (0.0, QColor(14, 72, 78, 238)), (0.5, QColor(10, 38, 52, 220)),
-                    (1.0, QColor(8, 24, 36, 118))])
+                    (0.0, _qc(14, 72, 78, 238)), (0.5, _qc(10, 38, 52, 220)),
+                    (1.0, _qc(8, 24, 36, 118))])
             elif weak:
-                grad = _lin(x0, yy, x0 + pw, yy, [(0.0, QColor(44, 22, 28, 224)), (1.0, QColor(8, 22, 30, 116))])
+                grad = _lin(x0, yy, x0 + pw, yy, [(0.0, _qc(44, 22, 28, 224)), (1.0, _qc(8, 22, 30, 116))])
             else:
-                grad = _lin(x0, yy, x0 + pw, yy, [(0.0, QColor(12, 36, 50, 228)), (1.0, QColor(8, 22, 32, 118))])
+                grad = _lin(x0, yy, x0 + pw, yy, [(0.0, _qc(12, 36, 50, 228)), (1.0, _qc(8, 22, 32, 118))])
             p.setPen(Qt.PenStyle.NoPen)
             p.setBrush(QBrush(grad))
             p.drawPath(bar)
@@ -1316,16 +1317,16 @@ class OverlayWindow(QWidget):
                               (x0 + 3.5, yy + row_h), (x0, yy + row_h)])
             if main:
                 p.setBrush(QBrush(_lin(0, yy, 0, yy + row_h, [
-                    (0.0, QColor(170, 252, 244)), (1.0, QColor(127, 185, 255))])))
+                    (0.0, _qc(170, 252, 244)), (1.0, _qc(127, 185, 255))])))
             elif weak:
-                p.setBrush(QColor(190, 76, 76, 232))
+                p.setBrush(_qc(190, 76, 76, 232))
             else:
-                p.setBrush(QColor(96, 136, 168, 224))
+                p.setBrush(_qc(96, 136, 168, 224))
             p.drawPath(acc)
 
             # 大号编号
             p.setFont(f_rank)
-            p.setPen(QColor(195, 255, 247) if main else (QColor(160, 176, 182) if weak else QColor(130, 162, 180)))
+            p.setPen(_qc(195, 255, 247) if main else (_qc(160, 176, 182) if weak else _qc(130, 162, 180)))
             p.drawText(QRectF(x0 + 20.0, yy + 7.0, 36.0, 26.0),
                        Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, f"{i + 1:02d}")
 
@@ -1335,14 +1336,14 @@ class OverlayWindow(QWidget):
             rx = x0 + pw - 16.0
             if win_t:
                 wwin = float(fm_stat.horizontalAdvance(win_t))
-                p.setPen(QColor(111, 230, 214) if (main and not weak)
-                         else (QColor(255, 138, 128) if weak else QColor(202, 228, 238)))
+                p.setPen(_qc(111, 230, 214) if (main and not weak)
+                         else (_qc(255, 138, 128) if weak else _qc(202, 228, 238)))
                 p.drawText(QRectF(rx - wwin, yy + 8.0, wwin, 22.0),
                            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, win_t)
                 rx -= wwin + 9.0
             if pick_t:
                 wpick = float(fm_stat.horizontalAdvance(pick_t))
-                p.setPen(QColor(178, 206, 220) if not weak else QColor(150, 176, 186))
+                p.setPen(_qc(178, 206, 220) if not weak else _qc(150, 176, 186))
                 p.drawText(QRectF(rx - wpick, yy + 8.0, wpick, 22.0),
                            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, pick_t)
                 rx -= wpick
@@ -1355,14 +1356,14 @@ class OverlayWindow(QWidget):
             tag_w = (float(fm_tag.horizontalAdvance(tag)) + 10.0) if tag else 0.0
             name_avail = max(40.0, stats_left - 8.0 - nx - tag_w)
             p.setFont(f_name)
-            p.setPen(QColor(220, 255, 250) if main else (QColor(190, 224, 228) if weak else TXT))
+            p.setPen(_qc(220, 255, 250) if main else (_qc(190, 224, 228) if weak else TXT))
             shown = fm_name.elidedText(name, Qt.TextElideMode.ElideRight, int(name_avail))
             p.drawText(QRectF(nx, yy + 8.0, name_avail, 23.0),
                        Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, shown)
             if tag:
                 tx = nx + float(fm_name.horizontalAdvance(shown)) + 8.0
                 p.setFont(f_tag)
-                p.setPen(QColor(111, 230, 214) if main else (QColor(255, 150, 140) if weak else QColor(146, 188, 212)))
+                p.setPen(_qc(111, 230, 214) if main else (_qc(255, 150, 140) if weak else _qc(146, 188, 212)))
                 p.drawText(QRectF(tx, yy + 9.0, tag_w, 21.0),
                            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, tag)
 
@@ -1372,16 +1373,16 @@ class OverlayWindow(QWidget):
             ky = yy + 36.0
             ky2 = yy + 57.0
             p.setFont(f_lbl)
-            p.setPen(QColor(136, 164, 182))
+            p.setPen(_qc(136, 164, 182))
             p.drawText(QRectF(nx, ky, 32.0, 18.0),
                        Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, "核心")
             core_items = _arch_core_items(r)
             if core_items:
                 _draw_inline_items(p, vx, ky, limit, core_items, f_core, fm_core,
-                                   QColor(228, 244, 250), QColor(136, 166, 184), " · ")
+                                   _qc(228, 244, 250), _qc(136, 166, 184), " · ")
             else:
                 p.setFont(f_core)
-                p.setPen(QColor(138, 166, 184))
+                p.setPen(_qc(138, 166, 184))
                 p.drawText(QRectF(vx, ky, limit - vx, 18.0),
                            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
                            fm_core.elidedText(str(r.get("core") or ""), Qt.TextElideMode.ElideRight,
@@ -1389,11 +1390,11 @@ class OverlayWindow(QWidget):
             nxt = _arch_next_items(r)
             if nxt:
                 p.setFont(f_lbl)
-                p.setPen(QColor(120, 146, 164))
+                p.setPen(_qc(120, 146, 164))
                 p.drawText(QRectF(nx, ky2, 32.0, 17.0),
                            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, "后续")
                 p.setFont(f_next)
-                p.setPen(QColor(156, 188, 204))
+                p.setPen(_qc(156, 188, 204))
                 ntext = " → ".join(nxt)
                 p.drawText(QRectF(vx, ky2, limit - vx, 17.0),
                            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
@@ -1406,7 +1407,7 @@ class OverlayWindow(QWidget):
             _shadow_text(p, QRectF(x0 + 4.0, fy, pw, 18.0),
                          Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
                          fm_small.elidedText(footer, Qt.TextElideMode.ElideRight, int(pw)),
-                         QColor(150, 180, 196))
+                         _qc(150, 180, 196))
 
     # ------------------------------------------------------------ draft panel
     def _paint_draft(self, p: QPainter, W: float, H: float, draft: dict) -> None:
@@ -1445,11 +1446,11 @@ class OverlayWindow(QWidget):
 
         # 底板
         p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor(8, 24, 34, 222))
+        p.setBrush(_qc(8, 24, 34, 222))
         p.drawRoundedRect(QRectF(x0, y0, pw, ph), 12, 12)
         # 标题
         p.setFont(f_title)
-        p.setPen(QColor(236, 248, 252))
+        p.setPen(_qc(236, 248, 252))
         p.drawText(QRectF(x0 + pad, y0 + 10, pw - pad * 2, 22),
                    Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, title)
 
@@ -1458,38 +1459,38 @@ class OverlayWindow(QWidget):
             best = (i == 0)
             if best:
                 p.setPen(Qt.PenStyle.NoPen)
-                p.setBrush(QColor(16, 72, 78, 180))
+                p.setBrush(_qc(16, 72, 78, 180))
                 p.drawRoundedRect(QRectF(x0 + 6, yy - 2, pw - 12, row_h - 4), 8, 8)
-                p.setBrush(QColor(111, 230, 214))
+                p.setBrush(_qc(111, 230, 214))
                 p.drawRoundedRect(QRectF(x0 + 6, yy - 2, 4, row_h - 4), 2, 2)
 
             name_txt = f"#{r.get('rank')} {r.get('name')}" + ("  【你】" if r.get("is_local") else "")
             p.setFont(f_name)
-            p.setPen(QColor(195, 255, 247) if best else QColor(238, 248, 252))
+            p.setPen(_qc(195, 255, 247) if best else _qc(238, 248, 252))
             p.drawText(QRectF(x0 + pad, yy, pw - pad * 2, 20),
                        Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, name_txt)
             p.setFont(f_score)
-            p.setPen(QColor(170, 250, 240) if best else QColor(150, 220, 250))
+            p.setPen(_qc(170, 250, 240) if best else _qc(150, 220, 250))
             p.drawText(QRectF(x0 + pad, yy, pw - pad * 2, 20),
                        Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, str(r.get("score") or ""))
 
             p.setFont(f_sub)
-            p.setPen(QColor(200, 220, 230))
+            p.setPen(_qc(200, 220, 230))
             p.drawText(QRectF(x0 + pad, yy + 21, pw - pad * 2, 17),
                        Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, str(r.get("augs") or ""))
-            p.setPen(QColor(172, 200, 214))
+            p.setPen(_qc(172, 200, 214))
             p.drawText(QRectF(x0 + pad, yy + 39, pw - pad * 2, 17),
                        Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, str(r.get("items") or ""))
             syn = str(r.get("synergy") or "")
             if syn:
-                p.setPen(QColor(255, 195, 122))
+                p.setPen(_qc(255, 195, 122))
                 p.drawText(QRectF(x0 + pad, yy + 39, pw - pad * 2, 17),
                            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, syn)
             yy += row_h
 
         if footer:
             p.setFont(f_foot)
-            p.setPen(QColor(130, 156, 172))
+            p.setPen(_qc(130, 156, 172))
             p.drawText(QRectF(x0 + pad, yy - 2, pw - pad * 2, 18),
                        Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, footer)
 
@@ -1504,13 +1505,13 @@ def _app_icon() -> QIcon:
     except Exception:
         pass
     pm = QPixmap(64, 64)
-    pm.fill(QColor(0, 0, 0, 0))
+    pm.fill(_qc(0, 0, 0, 0))
     p = QPainter(pm)
     p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
     p.setPen(Qt.PenStyle.NoPen)
-    p.setBrush(QColor(16, 30, 38))
+    p.setBrush(_qc(16, 30, 38))
     p.drawRoundedRect(QRectF(2, 2, 60, 60), 14, 14)
-    p.setPen(QColor(88, 224, 160))
+    p.setPen(_qc(88, 224, 160))
     p.setFont(_ui_font(28, bold=True))
     p.drawText(QRectF(2, 2, 60, 60), Qt.AlignmentFlag.AlignCenter, "海")
     p.end()
