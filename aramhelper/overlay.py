@@ -46,11 +46,12 @@ def _ui_font(point_size: int, bold: bool = False) -> QFont:
     f.setBold(bold)
     return f
 
+# 卡面评分徽章：绿=#1 推荐 / 灰=一般 / 红=偏弱（旧版语义色；固定颜色，不随界面皮肤变色）
 _BADGE_COLORS = {
-    "best": ((16, 132, 124, 238), (255, 255, 255)),
-    "second": ((16, 44, 58, 222), (234, 246, 250)),
-    "low": ((160, 56, 56, 224), (255, 245, 245)),
-    "plain": ((16, 44, 58, 214), (224, 240, 246)),
+    "best": ((24, 148, 88, 235), (255, 255, 255)),
+    "second": ((38, 42, 52, 220), (235, 238, 244)),
+    "low": ((150, 48, 48, 220), (255, 245, 245)),
+    "plain": ((38, 42, 52, 210), (225, 228, 235)),
 }
 
 # 卡面知识库提醒配色： (图标类型, 底色, 文字色, 强调色)
@@ -58,7 +59,7 @@ _BADGE_COLORS = {
 _NOTE_COLORS = {
     "invalid": ("warn", (96, 26, 30, 240), (255, 232, 226), (255, 108, 94)),
     "caution": ("warn", (88, 58, 14, 238), (255, 240, 210), (255, 190, 80)),
-    "synergy": ("star", (10, 70, 70, 240), (216, 255, 240), (111, 230, 214)),
+    "synergy": ("star", (12, 66, 58, 238), (216, 255, 240), (92, 238, 192)),
 }
 
 
@@ -374,9 +375,9 @@ class OverlayWindow(QWidget):
             x = max(4.0, min(cx - bw / 2.0, max(4.0, W - bw - 4.0)))
             y = max(4.0, top - bh - 6.0)
             p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(_qc(*bg))
+            p.setBrush(QColor(*bg))                       # 选卡语义色固定，不跟随皮肤
             p.drawRoundedRect(QRectF(x, y, bw, bh), 8, 8)
-            p.setPen(_qc(*fg))
+            p.setPen(QColor(*fg))
             p.drawText(QRectF(x, y, bw, bh), Qt.AlignmentFlag.AlignCenter, text)
 
             # 1.5) 知识库提醒：无效/注意（三角叹号）/ 绝配（四角星），叠在评分徽章正上方
@@ -395,28 +396,28 @@ class OverlayWindow(QWidget):
                 wx = max(4.0, min(cx - ww / 2.0, max(4.0, W - ww - 4.0)))
                 wy = max(4.0, y - wh - 4.0)
                 p.setPen(Qt.PenStyle.NoPen)
-                p.setBrush(_qc(*wbg))
+                p.setBrush(QColor(*wbg))                      # 提醒条同样用固定语义色（红/黄/青绿）
                 p.drawRoundedRect(QRectF(wx, wy, ww, wh), 7, 7)
-                p.setBrush(_qc(*wbar))
+                p.setBrush(QColor(*wbar))
                 p.drawRoundedRect(QRectF(wx + 1.0, wy + 4.0, 3.0, wh - 8.0), 1.5, 1.5)
                 # 矢量图标
                 mx, my = wx + 7.0 + mark_w / 2.0, wy + wh / 2.0
                 if mark_kind == "star":
-                    p.setBrush(_qc(*wbar))
+                    p.setBrush(QColor(*wbar))
                     p.drawPath(_star_path(mx, my, 6.0, 2.4))
                 else:
-                    p.setBrush(_qc(*wbar))
-                    p.setPen(QPen(_qc(*wbar), 1.6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap,
+                    p.setBrush(QColor(*wbar))
+                    p.setPen(QPen(QColor(*wbar), 1.6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap,
                                   Qt.PenJoinStyle.RoundJoin))
                     tri = _poly_path([(mx, my - 5.2), (mx + 5.6, my + 4.6), (mx - 5.6, my + 4.6)])
                     p.drawPath(tri)
                     p.setPen(Qt.PenStyle.NoPen)
                     p.drawPath(tri)
                     p.setFont(_ui_font(6.5, bold=True))
-                    p.setPen(_qc(28, 14, 10))
+                    p.setPen(QColor(28, 14, 10))
                     p.drawText(QRectF(mx - 5.0, my - 1.6, 10.0, 7.5), Qt.AlignmentFlag.AlignCenter, "!")
                 p.setFont(wfont)
-                p.setPen(_qc(*wfg))
+                p.setPen(QColor(*wfg))
                 p.drawText(QRectF(wx + 7.0 + mark_w + 4.0, wy, tw + 6.0, wh),
                            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, wtxt)
 
@@ -432,9 +433,9 @@ class OverlayWindow(QWidget):
             x = max(4.0, (W - bw) / 2.0)
             y = max(4.0, float(banner.get("y") or (H * 0.80)) / dpr)
             p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(_qc(120, 82, 20, 225) if banner.get("warn") else _qc(14, 42, 56, 222))
+            p.setBrush(QColor(120, 82, 20, 225) if banner.get("warn") else QColor(24, 32, 44, 215))
             p.drawRoundedRect(QRectF(x, y, bw, bh), 8, 8)
-            p.setPen(_qc(255, 245, 230))
+            p.setPen(QColor(255, 245, 230))
             p.drawText(QRectF(x, y, bw, bh), Qt.AlignmentFlag.AlignCenter, text)
 
         # 3) 出装面板（右侧中下）
@@ -467,7 +468,7 @@ class OverlayWindow(QWidget):
             if text:
                 kind = str(toast.get("kind") or "enemy")
                 if kind == "core":
-                    bg, accent, fg = (10, 46, 48, 238), (111, 230, 214), (228, 252, 248)
+                    bg, accent, fg = (16, 28, 24, 235), (95, 224, 166), (232, 252, 244)
                 elif kind == "combo":
                     bg, accent, fg = (32, 20, 12, 238), (255, 160, 82), (255, 244, 232)
                 else:
@@ -484,11 +485,11 @@ class OverlayWindow(QWidget):
                 x = (W - bw) / 2.0
                 y = 64.0
                 p.setPen(Qt.PenStyle.NoPen)
-                p.setBrush(_qc(*bg))
+                p.setBrush(QColor(*bg))                       # 核心绿 / 组合橙 / 敌方红：固定语义色
                 p.drawRoundedRect(QRectF(x, y, bw, bh), 10, 10)
-                p.setBrush(_qc(*accent))
+                p.setBrush(QColor(*accent))
                 p.drawRoundedRect(QRectF(x, y, 5, bh), 3, 3)
-                p.setPen(_qc(*fg))
+                p.setPen(QColor(*fg))
                 for i, s in enumerate(lines):
                     p.drawText(QRectF(x + 14, y + 9 + i * line_h, bw - 22, line_h),
                                Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, s)

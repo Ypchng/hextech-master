@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import collections
 import ctypes
+import os
+import sys
 import ctypes.wintypes as wt
 import threading
 import time
@@ -10,6 +12,33 @@ from dataclasses import dataclass
 
 GAME_EXE = "league of legends.exe"
 CLIENT_EXES = ("leagueclientux.exe", "leagueclient.exe")
+
+
+def is_admin() -> bool:
+    """当前进程是否以管理员（高完整性）身份运行。
+
+    国服 LOL 客户端/游戏以管理员启动；普通权限进程在游戏窗口前台时读不到左键状态
+    （UIPI 隔离），三选一点击识别会全部失效，选卡/高光提示也就无从触发。
+    """
+    try:
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
+    except Exception:
+        return False
+
+
+def relaunch_as_admin(argv=None) -> bool:
+    """通过 UAC 以管理员身份重新启动打包后的 exe；成功返回 True（调用方应立即退出）。"""
+    if not getattr(sys, "frozen", False):
+        return False
+    try:
+        params = " ".join('"%s"' % a if (" " in str(a)) else str(a) for a in (argv or []))
+        fn = ctypes.windll.shell32.ShellExecuteW
+        fn.restype = ctypes.c_void_p
+        fn.argtypes = [wt.HWND, wt.LPCWSTR, wt.LPCWSTR, wt.LPCWSTR, wt.LPCWSTR, ctypes.c_int]
+        ret = fn(None, "runas", sys.executable, params, os.getcwd(), 1)
+        return int(ret or 0) > 32
+    except Exception:
+        return False
 
 
 def enable_dpi_awareness() -> None:
@@ -195,6 +224,7 @@ class ClickWatcher:
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self._prev_down = False
+        self.total = 0                      # 启动以来累计捕获的按下次数（诊断用，drain 不清零）
 
     def start(self) -> "ClickWatcher":
         if self._thread is not None and self._thread.is_alive():
@@ -206,6 +236,10 @@ class ClickWatcher:
 
     def stop(self) -> None:
         self._stop.set()
+
+    @property
+    def alive(self) -> bool:
+        return bool(self._thread is not None and self._thread.is_alive())
 
     def drain(self) -> list[tuple[float, float, float]]:
         """取出自上次以来记录的点击 [(time, x, y)]（并清空队列）。"""
@@ -237,6 +271,7 @@ class ClickWatcher:
             return
         with self._lock:
             self._events.append((float(now), float(x), float(y)))
+            self.total += 1
 
     def _run(self) -> None:
         while not self._stop.is_set():

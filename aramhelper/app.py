@@ -621,6 +621,13 @@ class HelperWorker(threading.Thread):
     # -------------------------------------------------------------------- run
     def run(self) -> None:  # noqa: C901
         winapi.enable_dpi_awareness()
+        admin = winapi.is_admin()
+        self._print("权限: " + ("管理员（选卡点击识别可用）" if admin
+                               else "普通权限 — 游戏内选卡识别/高光提示需要管理员权限（UAC 提权后重启助手）"))
+        try:
+            winapi.get_click_watcher()
+        except Exception as exc:
+            self._err("click-watcher", exc)
         try:
             cap = capture.Capturer()
         except Exception as exc:

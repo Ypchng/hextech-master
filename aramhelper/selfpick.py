@@ -231,7 +231,13 @@ class ClickPickTracker:
         gtxt = " | ".join(f"{c.get('slot', '?')}号{int(c['aug_id'])}:x{round(c['x0'])}-{round(c['x1'])}"
                           f"/y{round(c['y0'])}-{round(c['y1'])}" for c in cells[:3]) or "无"
         hit = d.get("hit")
-        return f"窗内点击 {len(clicks)} 次 [{ctxt}]；卡格 [{gtxt}]；命中 {hit if hit else '无'}"
+        w = self._watcher
+        if w is None:
+            mon = "监听未建立"
+        else:
+            alive = bool(getattr(w, "alive", True))
+            mon = f"监听累计 {int(getattr(w, 'total', 0) or 0)} 次" + ("" if alive else "（线程已停）")
+        return (f"窗内点击 {len(clicks)} 次 [{ctxt}]；卡格 [{gtxt}]；命中 {hit if hit else '无'}；{mon}")
 
     # ------------------------------------------------------------ 对外
     def set_offer(self, matches, offset, client_rect, now: float | None = None,
