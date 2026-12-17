@@ -1,9 +1,9 @@
 {
-  "version": "1.4.0",
-  "url": "https://github.com/Ypchng/hextech-master/releases/download/v1.4.0/HextechMaster.exe",
-  "sha256": "8b6ad09587ebd3bd2cd150b3400a8009d391fb76c901014ecb0c38d37af216a7",
-  "size": 66748993,
-  "notes": "feat: v1.4.0 新增界面风格皮肤（极光玻璃 / 海克斯金 LOL 风格），设置页一键换肤\n\n- 新增 aramhelper/theme.py：极光玻璃 / 海克斯金（LOL）双主题色板与运行时映射（QColor / CSS 文本），主窗口背景与首次引导弹窗按主题自绘\n- 设置页顶部新增「界面风格」两张预览卡（带离屏小预览），点击立即切换并写入 config.json 的 ui.theme（默认 aurora）\n- 海克斯金：深海克斯蓝底 + 金色描边/金色按钮 + 海克斯青点缀；QSS_LOL 专属样式；sidebar/overlay/draftwin 全部配色随主题重算重绘；神卡高光保留金色\n- HomeWindow.apply_theme / _rebuild_ui：重建页面并保持当前页签，浮窗与侧栏同步换色，无需重启\n- 总览页改为滚动容器，修复小窗口下版本数据卡片文字被裁切\n- 渲染脚本支持 ARAM_THEME=lol；新增海克斯金截图；新增 tests/test_theme.py；更新 README 与 v1.4.0 更新记录；__version__ 1.4.0",
-  "published_at": "2026-12-17T17:27:15Z",
-  "html_url": "https://github.com/Ypchng/hextech-master/releases/tag/v1.4.0"
+  "version": "1.4.1",
+  "url": "https://github.com/Ypchng/hextech-master/releases/download/v1.4.1/HextechMaster.exe",
+  "sha256": "12af87baeefabbaea790e0f15f5ed8174eda8a1e2ff28fbd52208f7c960a3086",
+  "size": 66752567,
+  "notes": "fix: v1.4.1 修复游戏内选卡识别失效（管理员提权），卡面提示配色恢复旧版，新增小蜜蜂+虚幻武器联动\n\n- 修复：游戏内选卡没被记录 → 特殊联动/核心玩法/神卡高光不触发。根因是国服 LOL 以管理员运行，普通权限助手被 UIPI 隔离，读不到游戏窗口前台时的鼠标左键（整局\"窗内点击 0 次\"）\n- 打包版启动时自动通过 UAC 请求管理员权限（--smoke / --no-elevate 跳过；拒绝仍可普通运行）；日志记录权限与点击监听累计次数\n- overlay 卡面提示恢复旧版语义色：绿=#1 推荐 / 灰=一般 / 红=偏弱，提醒条/重随横幅/提示 toast 同步恢复，固定不随界面皮肤变色\n- 新增特殊联动「小蜜蜂！！！ + 虚幻武器 = 蜂巢双效」：卡莎先小蜜蜂后虚幻武器触发 T3「封神时刻 · 特殊联动」\n- 新增 tests/test_v141.py；全量 138 passed",
+  "published_at": "2026-12-17T18:39:23Z",
+  "html_url": "https://github.com/Ypchng/hextech-master/releases/tag/v1.4.1"
 }
