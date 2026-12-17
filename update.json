@@ -1,9 +1,9 @@
 {
-  "version": "1.4.1",
-  "url": "https://github.com/Ypchng/hextech-master/releases/download/v1.4.1/HextechMaster.exe",
-  "sha256": "12af87baeefabbaea790e0f15f5ed8174eda8a1e2ff28fbd52208f7c960a3086",
-  "size": 66752567,
-  "notes": "fix: v1.4.1 修复游戏内选卡识别失效（管理员提权），卡面提示配色恢复旧版，新增小蜜蜂+虚幻武器联动\n\n- 修复：游戏内选卡没被记录 → 特殊联动/核心玩法/神卡高光不触发。根因是国服 LOL 以管理员运行，普通权限助手被 UIPI 隔离，读不到游戏窗口前台时的鼠标左键（整局\"窗内点击 0 次\"）\n- 打包版启动时自动通过 UAC 请求管理员权限（--smoke / --no-elevate 跳过；拒绝仍可普通运行）；日志记录权限与点击监听累计次数\n- overlay 卡面提示恢复旧版语义色：绿=#1 推荐 / 灰=一般 / 红=偏弱，提醒条/重随横幅/提示 toast 同步恢复，固定不随界面皮肤变色\n- 新增特殊联动「小蜜蜂！！！ + 虚幻武器 = 蜂巢双效」：卡莎先小蜜蜂后虚幻武器触发 T3「封神时刻 · 特殊联动」\n- 新增 tests/test_v141.py；全量 138 passed",
-  "published_at": "2026-12-17T18:39:23Z",
-  "html_url": "https://github.com/Ypchng/hextech-master/releases/tag/v1.4.1"
+  "version": "1.4.2",
+  "url": "https://github.com/Ypchng/hextech-master/releases/download/v1.4.2/HextechMaster.exe",
+  "sha256": "cd9bd73d1ce69bb6272f1e9f5e3b964d6e2a31fa2646d87d8cdccc22d5d7c04e",
+  "size": 66756241,
+  "notes": "fix: v1.4.2 修复更新后重启报 python312.dll 找不到、升级后仍提示旧版本更新\n\n- 更新器启动替换脚本时清掉 PyInstaller onefile 的 _PYI_* / _MEIPASS* 环境变量（run_installer + 生成脚本文本双重清理），新 exe 自行解压到新 _MEI 目录，不再继承旧进程已被清理的目录导致「Failed to load Python DLL ...\\_MEI...\\python312.dll」\n- check_for_update：新增 _rescore 按当前真实版本重算 available/forced/ignored/current；缓存 last_result 的 current 与当前版本不一致（升级后）不再复用缓存，重新联网核对，修复「已是最新版却提示发现新版本（当前 v 旧版本）」\n- home.py：show_update 当前版本取 APP_VERSION；_on_update_checked / _refresh_version_info 按 APP_VERSION 兜底重算；update_now 拦截目标版本不新于当前的陈旧更新并触发重新检查，避免重复下载覆盖同一版本\n- 新增 tests/test_v142.py（9 项）；test_updater 界面测试版本号改为高于 APP_VERSION；全量 147 passed\n- README 更新记录 v1.4.2 与 FAQ；__version__ 1.4.2",
+  "published_at": "2026-12-17T19:07:46Z",
+  "html_url": "https://github.com/Ypchng/hextech-master/releases/tag/v1.4.2"
 }
