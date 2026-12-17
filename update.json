@@ -1,9 +1,9 @@
 {
-  "version": "1.1.0",
-  "url": "https://github.com/Ypchng/hextech-master/releases/download/v1.1.0/HextechMaster.exe",
-  "sha256": "3ae0aa35b55ed3ea5a180e25c92f7b89a4a0b845870999527ff55beea774de58",
-  "size": 66650623,
-  "notes": "feat: v1.1.0 已选海克斯识别更准可手动移除，出装与海克斯搭配更灵活\n\n- 修复三选一「已选海克斯」误判：只认 3 个固定卡位，没认出的卡位不再算到旁边卡上；卡面渐隐不重复记录、过期点击不跨轮、点卡下方/重随按钮不误触\n- 新增手动纠正：「对局实时」页每个已选海克斯都能点「移除」，只影响推荐\n- 出装更灵活：按已出装备动态排序流派、标出已出核心、next 跟着变（缺的核心 → 后续 → 可选件 → 鞋），并加入可选件与「下一件/后续」标签\n- 海克斯搭配更灵活：按英雄/流派/已出装备/已选海克斯综合打分，优先能凑特殊联动的（如卡莎台风 → 物法皆修·双倍双修），给出推荐思路与敌方偏物理/法系应对\n- 界面：修复部分符号显示成方框；推荐区新增思路行、已选可移除按钮\n- README 改为面向玩家的通俗版并加入界面截图（docs/screenshots）",
-  "published_at": "2026-12-16T19:55:17Z",
-  "html_url": "https://github.com/Ypchng/hextech-master/releases/tag/v1.1.0"
+  "version": "1.2.0",
+  "url": "https://github.com/Ypchng/hextech-master/releases/download/v1.2.0/HextechMaster.exe",
+  "sha256": "b122cfbb67499d826824be505872763a0d0cd90323b52662a12f60ae584ec78f",
+  "size": 66708870,
+  "notes": "feat: v1.2.0 抽到神卡时的高光时刻与提示音，侧边栏常驻本局高光\n\n- 新增神卡高光时刻：拿到真正超出预期的本命神卡时，卡位落章 + 标题 + 粒子 + 边缘光，分 T2 命定 / T3 封神两档，最长约 1.6 秒，不抢焦点、不挡点击\n- 新增神卡提示音：内置合成短 WAV（三音/五音上行），不依赖素材或网络；设置页可单独开关\n- 新增本局高光与联动进度：侧边栏展开后常驻显示「本局高光（封神/命定次数、本局欧气、称号）」与「联动 1/2 差哪张」\n- 判定全部来自真实数据阈值（适配度 fit / 本命收益 lift / 特殊联动 / 核心玩法成型），不造假神卡；已选被移除或新开一局时高光随之撤回\n- 设置页新增「神卡高光时刻」「神卡提示音」两个独立复选框（config.json → celebration 段，默认开启）\n- 新增 tests/test_celebrate.py 等，全量 116 项测试通过；README 增加「抽到神卡的时候：封神时刻」配图说明",
+  "published_at": "2026-12-17T15:09:25Z",
+  "html_url": "https://github.com/Ypchng/hextech-master/releases/tag/v1.2.0"
 }
