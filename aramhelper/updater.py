@@ -239,21 +239,44 @@ def _is_forced(manifest: dict, current: str) -> bool:
     return bool(mv) and is_newer(mv, current)
 
 
+def _rescore(res: dict, cur: str, state: dict | None = None) -> dict:
+    """按「当前实际版本 cur」重算更新结果的 available / forced / ignored / current。
+
+    缓存 last_result 是升级前旧版本（如 current=1.3.0）写的；直接沿用会让
+    已经装好的新 exe 继续提示「发现新版本 v1.4.0（当前 v1.3.0）」。所有返回给
+    界面的结果都应经过这里，按真实当前版本重新判定。
+    """
+    out = dict(res or {})
+    man = out.get("manifest") if isinstance(out.get("manifest"), dict) else {}
+    latest = str(out.get("latest") or man.get("version") or "").strip().lstrip("vV")
+    out["latest"] = latest
+    out["current"] = cur
+    avail = bool(out.get("ok", True)) and bool(latest) and is_newer(latest, cur)
+    out["available"] = avail
+    out["forced"] = bool(avail and _is_forced(man, cur))
+    st = load_state() if state is None else state
+    out["ignored"] = bool(avail and not out["forced"]
+                          and str(st.get("ignored_version") or "") == latest)
+    return out
+
+
 def check_for_update(*, force: bool = False, current: str | None = None,
                      interval_hours: float = DEFAULT_INTERVAL_HOURS,
                      now: float | None = None) -> dict:
     """检查更新。返回统一结果：
     {ok, current, latest, available, forced, ignored, manifest, checked_at, cached, error}
-    - 非 force 且距上次成功检查不足 interval_hours → 返回缓存结果（不联网）
+    - 非 force 且距上次成功检查不足 interval_hours 且缓存是当前版本写的 → 返回缓存结果（不联网）
+    - 缓存里记录的 current 与当前版本不一致（升级/换包后）→ 不信任缓存，重新联网核对
     - 检查失败不更新 last_check（下次启动/手动可立即重试），只更新 last_attempt
     """
     cur = current or current_version()
     now_t = float(time.time() if now is None else now)
     st = load_state()
     last = float(st.get("last_check") or 0)
-    cached = st.get("last_result")
-    if not force and last and (now_t - last) < max(1.0, float(interval_hours)) * 3600.0 and isinstance(cached, dict):
-        out = dict(cached)
+    cached = st.get("last_result") if isinstance(st.get("last_result"), dict) else None
+    same_cur = bool(cached) and str(cached.get("current") or "") == cur
+    if not force and same_cur and last and (now_t - last) < max(1.0, float(interval_hours)) * 3600.0:
+        out = _rescore(cached, cur, st)
         out["cached"] = True
         return out
     try:
@@ -267,14 +290,11 @@ def check_for_update(*, force: bool = False, current: str | None = None,
             "manifest": None, "checked_at": now_t, "cached": False,
         }
         return res
-    available = is_newer(man["version"], cur)
-    forced = available and _is_forced(man, cur)
-    res = {
-        "ok": True, "error": "", "current": cur, "latest": man["version"],
-        "available": available, "forced": forced,
-        "ignored": bool(available and not forced and st.get("ignored_version") == man["version"]),
-        "manifest": man, "checked_at": now_t, "cached": False,
-    }
+    res = _rescore({
+        "ok": True, "error": "", "latest": man["version"], "manifest": man,
+        "checked_at": now_t,
+    }, cur, st)
+    res["cached"] = False
     st["last_check"] = now_t
     st["last_attempt"] = now_t
     st["last_result"] = {k: v for k, v in res.items() if k != "cached"}
@@ -349,6 +369,26 @@ def download_update(manifest: dict, *, dest_dir=None, progress: Callable[[int, i
 
 
 # ------------------------------------------------------------------ install
+_PYI_ENV_PREFIX = "_PYI_"
+_PYI_ENV_KEYS = frozenset({"_MEIPASS", "_MEIPASS2"})
+
+
+def _clean_child_env(env=None) -> dict:
+    """复制环境变量并移除 PyInstaller onefile 注入的 `_PYI_*` / `_MEIPASS*`。
+
+    更新器是从 frozen 进程里起 PowerShell 的，默认会继承 `_PYI_APPLICATION_HOME_DIR`
+    等变量；被它启动的新 exe 会误以为解压目录还是旧进程的 `_MEI...`，不再自行解压。
+    旧进程退出清理掉 `_MEI...` 后，新进程加载 python3xx.dll 失败：
+    「Failed to load Python DLL ...\\_MEI...\\python312.dll」。必须清掉。
+    """
+    src = dict(os.environ if env is None else env)
+    for k in list(src):
+        ku = str(k).upper()
+        if ku.startswith(_PYI_ENV_PREFIX) or ku in _PYI_ENV_KEYS:
+            src.pop(k, None)
+    return src
+
+
 def _ps_quote(path) -> str:
     return str(Path(path)).replace("'", "''")
 
@@ -362,6 +402,10 @@ def build_installer_script(new_exe, target_exe, pid: int) -> str:
         f"$pidToWait = {int(pid)}\n"
         f"$src = '{src}'\n"
         f"$dst = '{dst}'\n"
+        "# 清掉 PyInstaller onefile 的 _PYI_* / _MEIPASS* 环境变量：\n"
+        "# 继承旧进程的解压目录会让新 exe 不自己解压，旧目录被清理后报 python312.dll 找不到\n"
+        "Get-ChildItem Env: | Where-Object { $_.Name -match '^(_PYI_|_MEIPASS)' } | "
+        "ForEach-Object { Remove-Item -LiteralPath ('Env:' + $_.Name) -ErrorAction SilentlyContinue }\n"
         "# 等旧进程完全退出（最多 30 秒），否则 exe 仍被占用无法覆盖\n"
         "for ($i = 0; $i -lt 60; $i++) {\n"
         "    if (-not (Get-Process -Id $pidToWait -ErrorAction SilentlyContinue)) { break }\n"
@@ -405,7 +449,7 @@ def run_installer(script: Path) -> None:
     subprocess.Popen(
         ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden",
          "-File", str(script)],
-        creationflags=flags, close_fds=True,
+        creationflags=flags, close_fds=True, env=_clean_child_env(),
     )
 
 

@@ -360,37 +360,37 @@ def test_update_banner_ignore_and_settings(win):
     app = QApplication.instance()
     win.show()
     app.processEvents()
-    res = _result(_manifest(version="1.1.0", notes="台风联动修复"))
+    res = _result(_manifest(version="9.1.0", notes="台风联动修复"))
     win._on_update_checked(res, False)
     app.processEvents()
     hp = win.page_home
     assert not hp.up_frame.isHidden()
-    assert "发现新版本 v1.1.0" in hp.up_text.text() and f"当前 v{APP_VERSION}" in hp.up_text.text()
+    assert "发现新版本 v9.1.0" in hp.up_text.text() and f"当前 v{APP_VERSION}" in hp.up_text.text()
     # 设置页「关于与更新」
     assert f"v{APP_VERSION}" in win.page_settings.ver_info.text()
     assert f"github.com/{updater.REPO}" in win.page_settings.ver_info.text()
-    assert "发现新版本 v1.1.0" in win.page_settings.ver_log.text()
+    assert "发现新版本 v9.1.0" in win.page_settings.ver_log.text()
 
     # 忽略此版本 → 横幅隐藏且写入状态；自动检查不再提示
     hp.btn_up_ignore.click()
     app.processEvents()
     assert hp.up_frame.isHidden()
-    assert updater.load_state().get("ignored_version") == "1.1.0"
+    assert updater.load_state().get("ignored_version") == "9.1.0"
     win._on_update_checked(copy.deepcopy(res), False)
     assert hp.up_frame.isHidden()
 
-    # 下一个版本 1.2.0 会重新提示
-    res2 = _result(_manifest(version="1.2.0"))
+    # 下一个版本 9.2.0 会重新提示
+    res2 = _result(_manifest(version="9.2.0"))
     win._on_update_checked(res2, False)
     app.processEvents()
-    assert not hp.up_frame.isHidden() and "v1.2.0" in hp.up_text.text()
+    assert not hp.up_frame.isHidden() and "v9.2.0" in hp.up_text.text()
     # 手动检查已忽略过的版本 → 清掉忽略标记并显示
     win._on_update_checked(copy.deepcopy(res), True)
     assert not hp.up_frame.isHidden()
-    assert updater.load_state().get("ignored_version") != "1.1.0"
+    assert updater.load_state().get("ignored_version") != "9.1.0"
 
     # 强制更新不显示「忽略此版本」
-    res3 = _result(_manifest(version="1.3.0", min_version="1.3.0"), forced=True, latest="1.3.0")
+    res3 = _result(_manifest(version="9.3.0", min_version="9.3.0"), forced=True, latest="9.3.0")
     win._on_update_checked(res3, False)
     assert "必须更新" in hp.up_text.text() and hp.btn_up_ignore.isHidden()
 
@@ -427,7 +427,7 @@ def test_update_now_downloads_and_respects_no(win, monkeypatch, tmp_path):
     called: list[str] = []
     monkeypatch.setattr(updater, "schedule_install", lambda *a, **k: called.append("schedule") or (_ for _ in ()).throw(AssertionError("不应执行替换")))
     monkeypatch.setattr(home_mod.QMessageBox, "question", lambda *a, **k: QMessageBox.StandardButton.No)
-    win._on_update_checked(_result(_manifest(version="1.1.0")), False)
+    win._on_update_checked(_result(_manifest(version="9.1.0")), False)
     win.update_now()
     t0 = time.time()
     while win._update_downloading and time.time() - t0 < 3.0:

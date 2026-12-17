@@ -837,7 +837,7 @@ class HomePage(QWidget):
     def show_update(self, res: dict) -> None:
         man = (res or {}).get("manifest") or {}
         latest = str((res or {}).get("latest") or man.get("version") or "")
-        cur = str((res or {}).get("current") or APP_VERSION)
+        cur = str(APP_VERSION)
         txt = f"发现新版本 v{latest}（当前 v{cur}）"
         if res.get("forced"):
             txt = "必须更新 · " + txt
@@ -2809,7 +2809,7 @@ class SettingsPage(QWidget):
             self.ver_log.setText("尚未检查更新（打开主页面后会自动后台检查一次，不拖慢界面）")
             return
         when = time.strftime("%Y-%m-%d %H:%M", time.localtime(float(last)))
-        if res and res.get("available"):
+        if res and res.get("available") and updater.is_newer(str(res.get("latest") or ""), APP_VERSION):
             txt = f"上次检查：{when} · 发现新版本 v{res.get('latest')}"
         else:
             txt = f"上次检查：{when} · 已是最新"
@@ -3419,6 +3419,11 @@ class HomeWindow(QMainWindow):
             pass
         if not isinstance(res, dict):
             return
+        res = dict(res)
+        latest = str(res.get("latest") or "")
+        cur = APP_VERSION
+        res["current"] = cur
+        res["available"] = bool(res.get("available")) and bool(latest) and updater.is_newer(latest, cur)
         self._update_result = res
         when = time.strftime("%Y-%m-%d %H:%M", time.localtime(float(res.get("checked_at") or time.time())))
         if not res.get("ok"):
@@ -3500,6 +3505,17 @@ class HomeWindow(QMainWindow):
         res = self._update_result or {}
         man = res.get("manifest")
         if not isinstance(man, dict) or self._update_downloading:
+            return
+        latest = str(res.get("latest") or man.get("version") or "")
+        if not updater.is_newer(latest, APP_VERSION):
+            # 缓存/旧清单里的目标版本不新于当前实际版本：拦截，避免反复下载覆盖同一个版本
+            self._update_result = None
+            self.page_home.hide_update()
+            try:
+                self.page_settings.ver_log.setText(f"当前已是最新版本 v{APP_VERSION}，正在重新检查更新…")
+            except Exception:
+                pass
+            self.start_update_check(manual=True)
             return
         self._update_downloading = True
         self.page_home.btn_up_now.setEnabled(False)
