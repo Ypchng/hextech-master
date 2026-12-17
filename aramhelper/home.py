@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 
 from PySide6.QtCore import QPointF, QSize, Qt, QTimer, QUrl, Signal
-from PySide6.QtGui import QColor, QDesktopServices, QFont, QIcon, QLinearGradient, QPainter, QPainterPath, QPixmap
+from PySide6.QtGui import QColor, QDesktopServices, QFont, QIcon, QLinearGradient, QPainter, QPainterPath, QPixmap, QRadialGradient
 from PySide6.QtWidgets import (
     QApplication, QButtonGroup, QCheckBox, QDialog, QDoubleSpinBox, QFrame, QGridLayout,
     QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QMenu,
@@ -34,37 +34,40 @@ from .config import load_config, save_config
 from .data import DataStore
 from .overlay import OverlayBridge, OverlayWindow, _app_icon, _ui_font
 from .paths import fmt_pct, find_data
+from .draftwin import DraftWindow
 from .sidebar import SidebarWindow
 
 # ------------------------------------------------------------------ palette
-C_BG = "#0d1219"
-C_PANEL = "#0a0f16"
-C_CARD = "#131b27"
-C_CARD2 = "#182233"
-C_BORDER = "#223046"
-C_TEXT = "#e6ecf5"
-C_MUTED = "#8b9ab0"
-C_DIM = "#64748b"
-C_GOLD = "#e6c27a"
-C_GOLD_HI = "#ffe9b8"
-C_GREEN = "#5fe0a6"
-C_RED = "#ff7b6e"
-C_AMBER = "#ffbe50"
-C_CYAN = "#7ee8d0"
-C_PURPLE = "#c39bff"
+C_BG = "#07141d"
+C_PANEL = "#06121a"
+C_CARD = "#0f2634"
+C_CARD2 = "#123040"
+C_BORDER = "#1d3a4a"
+C_TEXT = "#e8f4f9"
+C_MUTED = "#8ea9b9"
+C_DIM = "#5f7b8c"
+C_GOLD = "#6fe6d6"          # 极光主强调色（青绿；沿用旧变量名，避免大面积改动）
+C_GOLD_HI = "#c3fff7"       # 高亮强调（浅青）
+C_WARM = "#f2c27c"          # 暖金：稀有度「黄金」/ 关键暖色点缀
+C_WARM_HI = "#ffe3b5"
+C_GREEN = "#63e6cf"
+C_RED = "#ff8a80"
+C_AMBER = "#ffc37a"
+C_CYAN = "#9ccfff"
+C_PURPLE = "#c4a5ff"
 
 RARITY = [
     ("kPrismatic", "棱彩", C_PURPLE),
-    ("kGold", "黄金", C_GOLD),
-    ("kSilver", "白银", "#cbd5e1"),
+    ("kGold", "黄金", C_WARM),
+    ("kSilver", "白银", "#c3d2e3"),
 ]
 RARITY_COLOR = {k: c for k, _n, c in RARITY}
 RARITY_NAME = {k: n for k, n, _c in RARITY}
 RARITY_ORDER = {k: i for i, (k, _n, _c) in enumerate(RARITY)}
 SEV_STYLE = {
-    "invalid": ("无效", C_RED, "rgba(255,123,110,0.14)"),
-    "caution": ("注意", C_AMBER, "rgba(255,190,80,0.14)"),
-    "synergy": ("绝配", C_GREEN, "rgba(95,224,166,0.14)"),
+    "invalid": ("无效", C_RED, "rgba(255,138,128,0.14)"),
+    "caution": ("注意", C_AMBER, "rgba(255,195,122,0.14)"),
+    "synergy": ("绝配", C_GREEN, "rgba(99,230,207,0.14)"),
 }
 # Data Dragon 英雄定位（多重属性：如婕拉 Mage + Support）
 ROLE_ZH = {"Tank": "坦克", "Fighter": "战士", "Assassin": "刺客",
@@ -75,88 +78,105 @@ MELEE_MAX_RANGE = 300   # ≤300 近战，>300 远程
 
 QSS = f"""
 QWidget {{ color: {C_TEXT}; font-size: 13px; }}
-QMainWindow, QWidget#root {{ background: {C_BG}; }}
-QWidget#sidebar {{ background: {C_PANEL}; border-right: 1px solid #1a2434; }}
-QLabel#brandTitle {{ color: {C_GOLD_HI}; font-size: 14px; font-weight: 700; }}
+QMainWindow {{ background: {C_BG}; }}
+QWidget#root {{ background: transparent; }}
+QWidget#sidebar {{ background: rgba(6, 18, 26, 0.70); border-right: 1px solid rgba(255,255,255,0.07); }}
+QLabel#brandTitle {{ color: #f5fcff; font-size: 14px; font-weight: 800; letter-spacing: 1px; }}
 QLabel#brandSub {{ color: {C_DIM}; font-size: 11px; }}
+QLabel#pageTitle {{ font-size: 26px; font-weight: 800; color: #f5fcff; letter-spacing: 1px; }}
+QLabel#pageSub {{ color: {C_MUTED}; font-size: 13px; }}
+QLabel#eyebrow {{ color: {C_GOLD}; font-size: 10px; font-weight: 700; letter-spacing: 3px; }}
 QPushButton#navBtn {{
-    text-align: left; padding: 11px 16px; border-radius: 9px;
-    background: transparent; color: #a6b5ca; border: 1px solid transparent; font-size: 14px;
+    text-align: left; padding: 10px 14px; border-radius: 12px;
+    background: transparent; color: #9fbccb; border: 1px solid transparent; font-size: 13.5px;
 }}
-QPushButton#navBtn:hover {{ background: #121b28; color: {C_TEXT}; }}
+QPushButton#navBtn:hover {{ background: rgba(255,255,255,0.045); color: {C_TEXT}; }}
 QPushButton#navBtn:checked {{
-    background: #1b2536; color: {C_GOLD_HI}; border: 1px solid #3c3524; font-weight: 600;
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 rgba(111,230,214,0.20), stop:1 rgba(127,185,255,0.06));
+    color: #d9fffa; border: 1px solid rgba(111,230,214,0.38); font-weight: 700;
 }}
-QLabel#pageTitle {{ font-size: 26px; font-weight: 700; color: #f3f6fb; }}
-QLabel#pageSub {{ color: #93a4bb; font-size: 13px; }}
-QFrame#card, QFrame#panel {{ background: {C_CARD}; border: 1px solid {C_BORDER}; border-radius: 14px; }}
-QFrame#comboCard {{ background: #251b10; border: 1px solid #6b4c25; border-radius: 12px; }}
-QFrame#champBanner {{ border-radius: 14px; background: #131b27; }}
-QFrame#cardHi {{ background: {C_CARD2}; border: 1px solid #2d3e58; border-radius: 14px; }}
-QFrame#updateCard {{ background: #201809; border: 1px solid #6b5226; border-radius: 14px; }}
-QFrame#archCard {{ background: {C_CARD2}; border: 1px solid {C_BORDER}; border-radius: 12px; }}
-QFrame#archCard[weak="true"] {{ border: 1px solid #4a2c32; background: #1a161c; }}
-QFrame#noteCard {{ background: #121a26; border: 1px solid {C_BORDER}; border-radius: 10px; }}
-QLabel#sectionTitle {{ font-size: 16px; font-weight: 700; color: {C_GOLD}; }}
-QLabel#muted {{ color: {C_MUTED}; font-size: 13px; }}
+QFrame#card, QFrame#panel {{
+    background: qlineargradient(x1:0, y1:0, x2:0.35, y2:1, stop:0 rgba(255,255,255,0.078), stop:1 rgba(255,255,255,0.028));
+    border: 1px solid rgba(255,255,255,0.125); border-radius: 18px;
+}}
+QFrame#cardHi {{
+    background: qlineargradient(x1:0, y1:0, x2:0.4, y2:1, stop:0 rgba(111,230,214,0.11), stop:1 rgba(127,185,255,0.05));
+    border: 1px solid rgba(111,230,214,0.26); border-radius: 16px;
+}}
+QFrame#comboCard {{
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 rgba(111,230,214,0.10), stop:1 rgba(255,190,120,0.08));
+    border: 1px solid rgba(111,230,214,0.26); border-radius: 16px;
+}}
+QFrame#updateCard {{
+    background: rgba(255,190,120,0.08); border: 1px solid rgba(255,190,120,0.34); border-radius: 16px;
+}}
+QFrame#champBanner {{ border-radius: 18px; background: #0f2a3a; }}
+QFrame#archCard {{ background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.09); border-radius: 14px; }}
+QFrame#archCard[weak="true"] {{ border: 1px solid rgba(255,138,128,0.30); background: rgba(255,138,128,0.035); }}
+QFrame#noteCard {{ background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.09); border-radius: 14px; }}
+QFrame#statTile {{ background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.085); border-radius: 10px; }}
+QLabel#sectionTitle {{ font-size: 15px; font-weight: 800; color: {C_GOLD_HI}; letter-spacing: 0.5px; }}
+QLabel#muted {{ color: #9db9c9; font-size: 13px; }}
 QLabel#dim {{ color: {C_DIM}; font-size: 12px; }}
-QFrame[row="true"] {{ background: transparent; border-radius: 8px; }}
-QFrame[row="true"]:hover {{ background: #1a2638; }}
+QFrame[row="true"] {{ background: transparent; border-radius: 10px; }}
+QFrame[row="true"]:hover {{ background: rgba(111,230,214,0.08); }}
 QPushButton[role="primary"] {{
-    background: #d9b06a; color: #1a1305; border: none; border-radius: 9px;
-    padding: 9px 22px; font-weight: 700; font-size: 14px;
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #6fe6d6, stop:1 #7fb9ff);
+    color: #04222b; border: none; border-radius: 11px;
+    padding: 9px 22px; font-weight: 800; font-size: 13.5px;
 }}
-QPushButton[role="primary"]:hover {{ background: #ecd190; }}
-QPushButton[role="primary"]:disabled {{ background: #3a3a34; color: #7b7b70; }}
+QPushButton[role="primary"]:hover {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #8bf2e5, stop:1 #9ccbff); }}
+QPushButton[role="primary"]:disabled {{ background: rgba(255,255,255,0.08); color: #54707e; }}
 QPushButton[role="secondary"] {{
-    background: #1a2434; color: #d8e2f0; border: 1px solid #2c3c56; border-radius: 9px;
-    padding: 9px 20px; font-size: 14px;
+    background: rgba(255,255,255,0.06); color: #e3f2f8; border: 1px solid rgba(255,255,255,0.14); border-radius: 11px;
+    padding: 9px 20px; font-size: 13.5px;
 }}
-QPushButton[role="secondary"]:hover {{ background: #223047; }}
-QPushButton[role="secondary"]:disabled {{ color: #5b6678; border-color: #202b3c; }}
+QPushButton[role="secondary"]:hover {{ background: rgba(255,255,255,0.11); border-color: rgba(111,230,214,0.35); }}
+QPushButton[role="secondary"]:disabled {{ color: #4e6674; border-color: rgba(255,255,255,0.06); }}
 QPushButton[role="ghost"] {{
-    background: transparent; color: #a9b8cd; border: 1px solid #263449; border-radius: 8px;
-    padding: 6px 12px; font-size: 12px;
+    background: rgba(255,255,255,0.045); color: #b3ccd9; border: 1px solid rgba(255,255,255,0.11); border-radius: 20px;
+    padding: 6px 14px; font-size: 12px;
 }}
-QPushButton[role="ghost"]:hover {{ background: #16202f; color: {C_TEXT}; }}
-QPushButton[role="ghost"]:checked {{ background: #2a2416; color: {C_GOLD_HI}; border-color: #6a5630; }}
+QPushButton[role="ghost"]:hover {{ background: rgba(255,255,255,0.09); color: {C_TEXT}; border-color: rgba(111,230,214,0.32); }}
+QPushButton[role="ghost"]:checked {{ background: rgba(111,230,214,0.16); color: #c3fff7; border: 1px solid rgba(111,230,214,0.55); font-weight: 700; }}
 QLineEdit {{
-    background: #0f1622; border: 1px solid {C_BORDER}; border-radius: 8px;
-    padding: 8px 12px; color: {C_TEXT}; selection-background-color: #35506f;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.13); border-radius: 12px;
+    padding: 8px 14px; color: {C_TEXT}; selection-background-color: rgba(111,230,214,0.45);
 }}
-QLineEdit:focus {{ border: 1px solid #7a6236; }}
+QLineEdit:focus {{ border: 1px solid rgba(111,230,214,0.65); background: rgba(255,255,255,0.07); }}
 QListWidget {{ background: transparent; border: none; outline: 0; }}
-QListWidget::item {{ border-radius: 8px; margin: 1px 0px; }}
-QListWidget::item:hover {{ background: #16202f; }}
-QListWidget::item:selected {{ background: #1f2d42; }}
+QListWidget::item {{ border-radius: 10px; margin: 1px 0px; }}
+QListWidget::item:hover {{ background: rgba(255,255,255,0.05); }}
+QListWidget::item:selected {{ background: rgba(111,230,214,0.14); }}
 QScrollArea {{ background: transparent; border: none; }}
 QWidget#scrollBody {{ background: transparent; }}
 QScrollBar:vertical {{ background: transparent; width: 8px; margin: 2px; }}
-QScrollBar::handle:vertical {{ background: #2a3a52; border-radius: 4px; min-height: 30px; }}
+QScrollBar::handle:vertical {{ background: rgba(255,255,255,0.16); border-radius: 4px; min-height: 30px; }}
+QScrollBar::handle:vertical:hover {{ background: rgba(111,230,214,0.40); }}
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0px; }}
 QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {{ background: transparent; }}
-QCheckBox {{ spacing: 8px; color: #d5deea; }}
-QCheckBox::indicator {{ width: 16px; height: 16px; border-radius: 4px; border: 1px solid #3b4d68; background: #0f1622; }}
-QCheckBox::indicator:checked {{ background: #d9b06a; border-color: #d9b06a; }}
+QCheckBox {{ spacing: 9px; color: #d5e7ef; }}
+QCheckBox::indicator {{ width: 17px; height: 17px; border-radius: 5px; border: 1px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.05); }}
+QCheckBox::indicator:hover {{ border-color: rgba(111,230,214,0.55); }}
+QCheckBox::indicator:checked {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #6fe6d6, stop:1 #7fb9ff); border-color: transparent; }}
 QSpinBox, QDoubleSpinBox, QComboBox {{
-    background: #0f1622; border: 1px solid {C_BORDER}; border-radius: 7px;
-    padding: 5px 8px; color: {C_TEXT}; min-width: 76px;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.14); border-radius: 10px;
+    padding: 5px 10px; color: {C_TEXT}; min-width: 80px;
 }}
 QSpinBox::up-button, QDoubleSpinBox::up-button, QSpinBox::down-button, QDoubleSpinBox::down-button {{
-    width: 16px; background: #17212f; border: none;
+    width: 16px; background: rgba(255,255,255,0.04); border: none;
 }}
-QFrame#styleCard {{ background: {C_CARD}; border: 2px solid {C_BORDER}; border-radius: 12px; }}
-QFrame#styleCard[selected="true"] {{ border: 2px solid {C_GOLD}; background: #182233; }}
+QFrame#styleCard {{ background: rgba(255,255,255,0.035); border: 2px solid rgba(255,255,255,0.10); border-radius: 16px; }}
+QFrame#styleCard[selected="true"] {{ border: 2px solid {C_GOLD}; background: rgba(111,230,214,0.09); }}
 QPushButton[role="chip"] {{
-    background: transparent; color: #a9b8cd; border: 1px solid #263449; border-radius: 8px;
-    padding: 5px 6px; font-size: 12px;
+    background: rgba(255,255,255,0.045); color: #b3ccd9; border: 1px solid rgba(255,255,255,0.11); border-radius: 10px;
+    padding: 5px 8px; font-size: 12px;
 }}
-QPushButton[role="chip"]:hover {{ background: #16202f; color: {C_TEXT}; }}
+QPushButton[role="chip"]:hover {{ background: rgba(255,255,255,0.09); color: {C_TEXT}; }}
 QPushButton[role="chip"]:checked {{
-    background: #2a2416; color: {C_GOLD_HI}; border: 1px solid #6a5630; font-weight: 600;
+    background: rgba(111,230,214,0.16); color: #c3fff7; border: 1px solid rgba(111,230,214,0.55); font-weight: 700;
 }}
-QFrame#statTile {{ background: #0f1622; border: 1px solid #1d2b3e; border-radius: 8px; }}
-QToolTip {{ background: #111823; color: {C_TEXT}; border: 1px solid #35455e; padding: 4px; }}
+QToolTip {{ background: #0c2230; color: {C_TEXT}; border: 1px solid rgba(111,230,214,0.35); padding: 5px 8px; }}
 """
 
 
@@ -164,7 +184,7 @@ QToolTip {{ background: #111823; color: {C_TEXT}; border: 1px solid #35455e; pad
 def _sep() -> QFrame:
     f = QFrame()
     f.setFixedHeight(1)
-    f.setStyleSheet("background: #1d2a3d; border: none;")
+    f.setStyleSheet("background: #163648; border: none;")
     return f
 
 
@@ -183,6 +203,12 @@ def _label(text: str = "", *, name: str | None = None, color: str | None = None,
     if css:
         lab.setStyleSheet("".join(css))
     lab.setWordWrap(wrap)
+    return lab
+
+
+def _eyebrow(text: str) -> QLabel:
+    """页面标题上方的小字眉标（极光玻璃风格：大写英文 + 中文分组）。"""
+    lab = _label(text, name="eyebrow")
     return lab
 
 
@@ -324,7 +350,7 @@ def _augment_icon_label(aid: int, size: int = 92) -> QLabel:
     lab = QLabel()
     lab.setFixedSize(size, size)
     lab.setAlignment(Qt.AlignmentFlag.AlignCenter)
-    lab.setStyleSheet(f"background:#0e1520; border:1px solid #2c3c56; border-radius:{max(10, size // 6)}px;")
+    lab.setStyleSheet(f"background:#0A1C27; border:1px solid #1D3A4A; border-radius:{max(10, size // 6)}px;")
     try:
         path = find_data("augment_icons", f"{int(aid)}.png")
         if path.exists():
@@ -391,12 +417,12 @@ class ChampionBanner(QFrame):
             p.fillRect(r, g2)
         else:
             g = QLinearGradient(0, 0, self.width(), self.height())
-            g.setColorAt(0.0, QColor("#243755"))
-            g.setColorAt(1.0, QColor("#101824"))
+            g.setColorAt(0.0, QColor("#16405A"))
+            g.setColorAt(1.0, QColor("#0B1C28"))
             p.fillRect(r, g)
         p.setClipping(False)
         p.setBrush(Qt.BrushStyle.NoBrush)
-        p.setPen(QColor("#31425c"))
+        p.setPen(QColor("#23485E"))
         p.drawRoundedRect(r.x() + 0.5, r.y() + 0.5, r.width() - 1.0, r.height() - 1.0, 14, 14)
         p.end()
 
@@ -419,6 +445,7 @@ class HomePage(QWidget):
         lay.setContentsMargins(32, 26, 32, 24)
         lay.setSpacing(16)
 
+        lay.addWidget(_eyebrow("OVERVIEW · 总览"))
         lay.addWidget(_label("总览", name="pageTitle"))
         lay.addWidget(_label("海克斯大乱斗本地助手 · 只读官方本地接口与屏幕识别，不读内存、不注入、不改游戏文件", name="pageSub"))
 
@@ -430,7 +457,7 @@ class HomePage(QWidget):
         ol.setSpacing(10)
         self.ob_dot = QLabel("●")
         self.ob_dot.setStyleSheet(f"color:{C_AMBER}; font-size:12px;")
-        self.ob_text = _label("", color="#dbe5f3", size=12, wrap=True)
+        self.ob_text = _label("", color="#E3F3F8", size=12, wrap=True)
         self.btn_guide = QPushButton("首次引导")
         self.btn_guide.setProperty("role", "ghost")
         self.btn_guide.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -541,8 +568,8 @@ class HomePage(QWidget):
             "④ 本页面：海克斯图鉴可按稀有度查看最新海克斯；英雄流派页可选择英雄查看最好用的流派与装备搭配。",
         ]
         for t in tips:
-            lab = _label(t, color="#c3cfdf", wrap=True)
-            lab.setStyleSheet("color:#b9c6d8; font-size:12px;")
+            lab = _label(t, color="#C6DFE9", wrap=True)
+            lab.setStyleSheet("color:#B4CFDC; font-size:12px;")
             tl.addWidget(lab)
         tl.addStretch(1)
         row2.addWidget(card_tip, 1)
@@ -724,6 +751,7 @@ class AugmentsPage(QWidget):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(32, 26, 32, 22)
         lay.setSpacing(14)
+        lay.addWidget(_eyebrow("CODEX · 海克斯图鉴"))
         lay.addWidget(_label("海克斯图鉴", name="pageTitle"))
         self.sub = _label("", name="pageSub")
         lay.addWidget(self.sub)
@@ -960,7 +988,7 @@ class AugmentsPage(QWidget):
             tr.setSpacing(6)
             tr.addWidget(_label("属性标签", color=C_MUTED, size=11))
             for key in aug_tag_keys:
-                tr.addWidget(_chip(kb.tag_name(key), "#9cc2e8", "rgba(126,168,232,0.08)"))
+                tr.addWidget(_chip(kb.tag_name(key), "#8FD0E8", "rgba(127,185,255,0.10)"))
             tr.addStretch(1)
             v.addLayout(tr)
 
@@ -991,7 +1019,7 @@ class AugmentsPage(QWidget):
             cl = QVBoxLayout(card)
             cl.setContentsMargins(16, 14, 16, 14)
             cl.addWidget(_label("游戏内描述", name="sectionTitle", size=13))
-            cl.addWidget(_label(aug.desc, color="#cfd9e8", wrap=True))
+            cl.addWidget(_label(aug.desc, color="#D4EAF1", wrap=True))
             v.addWidget(card)
 
         # 特殊联动（拿到就爽）：与哪些海克斯 1+1>2 + 一句话高燃提示
@@ -1015,11 +1043,11 @@ class AugmentsPage(QWidget):
                 if pid:
                     b.clicked.connect(lambda _=False, x=pid: self.home.goto_augment(x))
                 h.addWidget(b)
-                h.addWidget(_chip(str(c.get("short") or ""), C_AMBER, "rgba(255,190,80,0.10)"))
+                h.addWidget(_chip(str(c.get("short") or ""), C_AMBER, "rgba(255,195,122,0.10)"))
                 h.addStretch(1)
                 cl.addLayout(h)
                 cl.addWidget(_label(str(c.get("hype") or ""), color=C_GOLD_HI, size=14, bold=True, wrap=True))
-                cl.addWidget(_label(str(c.get("detail") or ""), color="#d5cbb8", size=12, wrap=True))
+                cl.addWidget(_label(str(c.get("detail") or ""), color="#BFE2EB", size=12, wrap=True))
                 v.addWidget(card)
 
         # 知识库提醒
@@ -1038,7 +1066,7 @@ class AugmentsPage(QWidget):
                 h.addWidget(_label(it.title, bold=True, wrap=True), 1)
                 cl.addLayout(h)
                 if it.detail:
-                    cl.addWidget(_label(it.detail, color="#b9c6d8", wrap=True, size=12))
+                    cl.addWidget(_label(it.detail, color="#B4CFDC", wrap=True, size=12))
                 who = "通用机制" if it.is_global else "适用英雄：" + "、".join(it.champion_names)
                 meta = f"{who} · 来源：{it.source or '社区整理'}" + (f"（{it.date}）" if it.date else "")
                 cl.addWidget(_label(meta, name="dim", wrap=True))
@@ -1070,7 +1098,7 @@ class AugmentsPage(QWidget):
             if core.tagline:
                 cl.addWidget(_label(core.tagline, color=C_GOLD_HI, bold=True))
             if core.summary:
-                cl.addWidget(_label(core.summary, color="#b9c6d8", wrap=True, size=12))
+                cl.addWidget(_label(core.summary, color="#B4CFDC", wrap=True, size=12))
             for e in core.champions:
                 row = QFrame()
                 row.setObjectName("noteCard")
@@ -1088,13 +1116,13 @@ class AugmentsPage(QWidget):
                 hh.addWidget(btn)
                 rl.addLayout(hh)
                 if e.why:
-                    rl.addWidget(_label("为什么强：" + e.why, color="#cdd8e7", wrap=True, size=12))
+                    rl.addWidget(_label("为什么强：" + e.why, color="#D4EAF1", wrap=True, size=12))
                 if e.items:
                     rl.addWidget(_label("推荐出装：" + " → ".join(e.items), color=C_GOLD_HI, wrap=True, size=12))
                 if e.followups:
-                    rl.addWidget(_label("后续海克斯：" + " / ".join(e.followups), color="#a9c8e8", wrap=True, size=12))
+                    rl.addWidget(_label("后续海克斯：" + " / ".join(e.followups), color="#9CC9DD", wrap=True, size=12))
                 if e.tip:
-                    rl.addWidget(_label("提示：" + e.tip, color="#9fb0c7", wrap=True, size=12))
+                    rl.addWidget(_label("提示：" + e.tip, color="#9FB0C7", wrap=True, size=12))
                 cl.addWidget(row)
             v.addWidget(card)
 
@@ -1149,6 +1177,7 @@ class ChampionsPage(QWidget):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(32, 26, 32, 22)
         lay.setSpacing(14)
+        lay.addWidget(_eyebrow("CHAMPIONS · 英雄流派"))
         lay.addWidget(_label("英雄流派与装备搭配", name="pageTitle"))
         lay.addWidget(_label("选择英雄 → 查看该英雄当前版本最好用的流派、核心装与成型顺序、各档最佳海克斯与避坑提醒",
                              name="pageSub"))
@@ -1370,23 +1399,23 @@ class ChampionsPage(QWidget):
         title = QLabel(ch.name)
         title.setStyleSheet(f"color:{C_GOLD_HI}; font-size:30px; font-weight:700; background:transparent;")
         r1.addWidget(title)
-        t_lab = _label(f"{ch.title} · {ch.alias}", color="#d3deec", size=13)
-        t_lab.setStyleSheet("color:#d3deec; font-size:13px; background:transparent;")
+        t_lab = _label(f"{ch.title} · {ch.alias}", color="#DCEFF5", size=13)
+        t_lab.setStyleSheet("color:#DCEFF5; font-size:13px; background:transparent;")
         r1.addWidget(t_lab)
         for t in ROLE_ORDER:
             if t in ch.tags:
-                r1.addWidget(_chip(ROLE_ZH[t], C_CYAN, "rgba(126,232,208,0.14)"))
+                r1.addWidget(_chip(ROLE_ZH[t], C_CYAN, "rgba(111,230,214,0.14)"))
         if ch.attack_range:
             r1.addWidget(_chip("远程" if ch.attack_range > MELEE_MAX_RANGE else "近战",
-                               "#c6d2e2", "rgba(255,255,255,0.08)"))
+                               "#CBE3EC", "rgba(255,255,255,0.08)"))
             r1.addWidget(_label(f"攻击距离 {ch.attack_range}",
-                                color="#b8c6d8", size=12))
+                                color="#B4CFDC", size=12))
         r1.addStretch(1)
         r2 = banner.add_row()
         wr_col = C_GREEN if ch.base_wr >= 0.5 else C_RED
         r2.addWidget(_chip(f"基础胜率 {ch.base_wr * 100:.1f}%", wr_col, "rgba(255,255,255,0.08)"))
-        r2.addWidget(_chip(f"样本 {ch.base_games:,} 局", "#c6d2e2", "rgba(255,255,255,0.08)"))
-        r2.addWidget(_chip(f"数据 AramMeta {store.patch}", "#c6d2e2", "rgba(255,255,255,0.08)"))
+        r2.addWidget(_chip(f"样本 {ch.base_games:,} 局", "#CBE3EC", "rgba(255,255,255,0.08)"))
+        r2.addWidget(_chip(f"数据 AramMeta {store.patch}", "#CBE3EC", "rgba(255,255,255,0.08)"))
         r2.addStretch(1)
         banner.add_stretch()
         v.addWidget(banner)
@@ -1406,9 +1435,9 @@ class ChampionsPage(QWidget):
             cl.setSpacing(5)
             h = QHBoxLayout()
             h.setSpacing(8)
-            h.addWidget(_label(f"#{a.rank}", color=C_GOLD if not weak else "#c68d8d", size=16, bold=True))
+            h.addWidget(_label(f"#{a.rank}", color=C_GOLD if not weak else "#D99B9B", size=16, bold=True))
             h.addWidget(_label(a.name, color=C_GOLD_HI if a.rank == 1 else C_TEXT, size=15, bold=True))
-            tag_col = C_GOLD if a.tag == "主流" else (C_RED if weak else "#8fb4e6")
+            tag_col = C_GOLD if a.tag == "主流" else (C_RED if weak else "#8FC9E6")
             h.addWidget(_chip(a.tag, tag_col, "rgba(255,255,255,0.04)"))
             h.addStretch(1)
             h.addWidget(_label(f"选取 {a.pick * 100:.0f}% · 胜率 {a.wr * 100:.1f}% · lift {fmt_pct(a.lift)} · {a.games:,} 局",
@@ -1421,7 +1450,7 @@ class ChampionsPage(QWidget):
                 lbl.setFixedWidth(56)
                 core_row.addWidget(lbl)
                 for it in a.core:
-                    core_row.addWidget(_chip(it, C_GOLD_HI, "rgba(230,194,122,0.10)"))
+                    core_row.addWidget(_chip(it, C_GOLD_HI, "rgba(111,230,214,0.10)"))
                 core_row.addStretch(1)
                 cl.addLayout(core_row)
             seq = list(a.core) + list(a.continuation) + ([a.boots] if a.boots else [])
@@ -1431,7 +1460,7 @@ class ChampionsPage(QWidget):
                 lbl2 = _label("成型顺序", color=C_MUTED, size=12)
                 lbl2.setFixedWidth(56)
                 order_row.addWidget(lbl2)
-                lab = _label(" → ".join(seq), color="#c6d2e2", size=12, wrap=True)
+                lab = _label(" → ".join(seq), color="#CBE3EC", size=12, wrap=True)
                 order_row.addWidget(lab, 1)
                 cl.addLayout(order_row)
             v.addWidget(card)
@@ -1458,13 +1487,13 @@ class ChampionsPage(QWidget):
                 h.addWidget(b)
                 cl.addLayout(h)
                 if e.why:
-                    cl.addWidget(_label("为什么强：" + e.why, color="#cdd8e7", wrap=True, size=12))
+                    cl.addWidget(_label("为什么强：" + e.why, color="#D4EAF1", wrap=True, size=12))
                 if e.items:
                     cl.addWidget(_label("推荐出装：" + " → ".join(e.items), color=C_GOLD_HI, wrap=True, size=12))
                 if e.followups:
-                    cl.addWidget(_label("后续海克斯：" + " / ".join(e.followups), color="#a9c8e8", wrap=True, size=12))
+                    cl.addWidget(_label("后续海克斯：" + " / ".join(e.followups), color="#9CC9DD", wrap=True, size=12))
                 if e.tip:
-                    cl.addWidget(_label("提示：" + e.tip, color="#9fb0c7", wrap=True, size=12))
+                    cl.addWidget(_label("提示：" + e.tip, color="#9FB0C7", wrap=True, size=12))
                 v.addWidget(card)
 
         # ---------------- 特殊联动（拿到就爽）
@@ -1484,15 +1513,15 @@ class ChampionsPage(QWidget):
                 h = QHBoxLayout()
                 h.setSpacing(8)
                 h.addWidget(_label(f"★ {c.get('title')}", color=C_GOLD_HI, size=15, bold=True))
-                h.addWidget(_label(" + ".join(c.get("names") or []), color="#e8d8bb", size=13))
-                h.addWidget(_chip(str(c.get("short") or ""), C_AMBER, "rgba(255,190,80,0.10)"))
+                h.addWidget(_label(" + ".join(c.get("names") or []), color="#C7E8F0", size=13))
+                h.addWidget(_chip(str(c.get("short") or ""), C_AMBER, "rgba(255,195,122,0.10)"))
                 if c.get("champ_hype"):
-                    h.addWidget(_chip("本英雄专属", C_GREEN, "rgba(95,224,166,0.12)"))
+                    h.addWidget(_chip("本英雄专属", C_GREEN, "rgba(99,230,207,0.12)"))
                 h.addStretch(1)
                 cl.addLayout(h)
-                cl.addWidget(_label(str(c.get("hype") or ""), color=C_GOLD_HI if c.get("champ_hype") else "#ffd9a0",
+                cl.addWidget(_label(str(c.get("hype") or ""), color=C_GOLD_HI if c.get("champ_hype") else "#9FD4FF",
                                     size=14, bold=True, wrap=True))
-                cl.addWidget(_label(str(c.get("detail") or ""), color="#d5cbb8", size=12, wrap=True))
+                cl.addWidget(_label(str(c.get("detail") or ""), color="#BFE2EB", size=12, wrap=True))
                 v.addWidget(card)
 
         # ---------------- 最佳海克斯（三档）
@@ -1584,7 +1613,7 @@ class ChampionsPage(QWidget):
                 h.addWidget(b)
             cl.addLayout(h)
             if it.detail:
-                cl.addWidget(_label(it.detail, color="#b9c6d8", wrap=True, size=12))
+                cl.addWidget(_label(it.detail, color="#B4CFDC", wrap=True, size=12))
             cl.addWidget(_label(f"来源：{it.source or '社区整理'}" + (f"（{it.date}）" if it.date else ""), name="dim", wrap=True))
             v.addWidget(card)
         if avoid:
@@ -1643,6 +1672,7 @@ class LivePage(QWidget):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(32, 26, 32, 22)
         lay.setSpacing(14)
+        lay.addWidget(_eyebrow("LIVE · 对局实时"))
         head = QHBoxLayout()
         head.setSpacing(12)
         head.addWidget(_label("对局实时", name="pageTitle"))
@@ -1865,7 +1895,7 @@ class LivePage(QWidget):
             rl.setContentsMargins(14, 12, 14, 12)
             rl.setSpacing(4)
             rl.addWidget(_label(title, color=col, size=13, bold=True))
-            rl.addWidget(_label(desc, color="#b9c6d8", wrap=True, size=12))
+            rl.addWidget(_label(desc, color="#B4CFDC", wrap=True, size=12))
             cl.addWidget(r)
         cl.addWidget(_label("数据来源：https://127.0.0.1:2999/liveclientdata/allgamedata"
                             "（英雄联盟对局客户端自带的本地只读 HTTP 接口，仅在对局进行中可访问）",
@@ -1901,7 +1931,7 @@ class LivePage(QWidget):
         top.addWidget(_label(name_txt, color=C_GOLD_HI, size=19, bold=True))
         if me is not None:
             for r in me.roles:
-                top.addWidget(_chip(r, C_CYAN, "rgba(126,232,208,0.08)"))
+                top.addWidget(_chip(r, C_CYAN, "rgba(111,230,214,0.08)"))
             top.addWidget(_chip(f"Lv.{me.level}", C_TEXT, "rgba(255,255,255,0.05)"))
             top.addWidget(_chip(f"KDA {me.kda}", C_TEXT, "rgba(255,255,255,0.05)"))
             top.addWidget(_chip(f"补刀 {me.cs}", C_MUTED, "rgba(255,255,255,0.04)"))
@@ -1915,13 +1945,13 @@ class LivePage(QWidget):
         left.setSpacing(8)
         if view.max_health > 0:
             hp_pct = view.health_pct
-            hp_col = C_RED if hp_pct <= 0.25 else (C_AMBER if hp_pct <= 0.55 else "#3ecf8e")
+            hp_col = C_RED if hp_pct <= 0.25 else (C_AMBER if hp_pct <= 0.55 else "#3ECFB8")
             left.addLayout(self._bar_row("生命", hp_pct, hp_col,
                                          f"{view.health:.0f} / {view.max_health:.0f}（{hp_pct * 100:.0f}%）"))
         else:
             left.addWidget(_label("实时生命：接口未返回", name="muted"))
         if view.max_resource > 0 and view.resource_label:
-            left.addLayout(self._bar_row(view.resource_label, view.resource_pct, "#4aa8ff",
+            left.addLayout(self._bar_row(view.resource_label, view.resource_pct, "#68B8FF",
                                          f"{view.resource:.0f} / {view.max_resource:.0f}"))
         if me is not None and me.items:
             items = "  ·  ".join(f"{i.name}×{i.count}" if i.count > 1 else i.name for i in me.items)
@@ -1929,11 +1959,11 @@ class LivePage(QWidget):
         else:
             left.addWidget(_label("装备：无", color=C_MUTED, size=12))
         if me is not None and me.spells:
-            left.addWidget(_label("召唤师技能：" + " / ".join(me.spells), color="#b9c6d8", size=12))
+            left.addWidget(_label("召唤师技能：" + " / ".join(me.spells), color="#B4CFDC", size=12))
         if view.abilities:
             ab_txt = "   ".join(f"{slot} {name}" + (f" Lv.{lv}" if lv >= 0 else "")
                                 for slot, name, lv in view.abilities)
-            left.addWidget(_label("技能：" + ab_txt, color="#b9c6d8", wrap=True, size=12))
+            left.addWidget(_label("技能：" + ab_txt, color="#B4CFDC", wrap=True, size=12))
         cols.addLayout(left, 5)
 
         if view.stat_rows:
@@ -1972,7 +2002,7 @@ class LivePage(QWidget):
                 row = QHBoxLayout()
                 row.setSpacing(8)
                 row.addWidget(_label(t, color=C_DIM, size=12))
-                lab = _label(txt, color="#c6d2e2", size=12)
+                lab = _label(txt, color="#CBE3EC", size=12)
                 lab.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
                 row.addWidget(lab, 1)
                 el.addLayout(row)
@@ -2023,7 +2053,7 @@ class LivePage(QWidget):
                 btn.setStyleSheet(
                     f"QPushButton {{ color:{col}; background:rgba(255,255,255,0.05); border:1px solid {col};"
                     " border-radius:8px; padding:3px 9px; font-size:11px; font-weight:600; }"
-                    "QPushButton:hover { background:rgba(255,110,100,0.20); color:#ffe1dc; border-color:#ff8a7e; }"
+                    "QPushButton:hover { background:rgba(255,138,128,0.20); color:#FFE4DF; border-color:#FF9A90; }"
                 )
                 btn.clicked.connect(lambda _=False, x=aid: self.home.remove_pick(x))
                 row.addWidget(btn)
@@ -2040,10 +2070,10 @@ class LivePage(QWidget):
             hr = QHBoxLayout()
             hr.setSpacing(8)
             hr.addWidget(_label(f"★ {c.get('hype') or c.get('title')}", color=C_GOLD_HI, size=17, bold=True, wrap=True), 1)
-            hr.addWidget(_chip(str(c.get("title") or "特殊联动"), C_AMBER, "rgba(255,190,80,0.14)"))
+            hr.addWidget(_chip(str(c.get("title") or "特殊联动"), C_AMBER, "rgba(255,195,122,0.14)"))
             bl.addLayout(hr)
             bl.addWidget(_label(f"{' + '.join(c.get('names') or [])} → {c.get('detail') or ''}",
-                                color="#eadcc6", size=12, wrap=True))
+                                color="#D5EDF3", size=12, wrap=True))
             lay.addWidget(box)
 
         plan = view.core_plan
@@ -2064,19 +2094,19 @@ class LivePage(QWidget):
                 t.addWidget(_label(f"核心玩法：{title_txt}", color=C_GREEN, size=15, bold=True))
             if plan.get("augment"):
                 t.addWidget(_chip(f"已选 {plan['augment']}", C_GREEN if not special_only else C_AMBER,
-                                  "rgba(95,224,166,0.10)" if not special_only else "rgba(255,190,80,0.10)"))
+                                  "rgba(99,230,207,0.10)" if not special_only else "rgba(255,195,122,0.10)"))
             if plan.get("generic") and not special_only:
-                t.addWidget(_chip("本英雄无专属条目 · 通用建议", C_AMBER, "rgba(255,190,80,0.10)"))
+                t.addWidget(_chip("本英雄无专属条目 · 通用建议", C_AMBER, "rgba(255,195,122,0.10)"))
             t.addStretch(1)
             bl.addLayout(t)
             if special_only and plan.get("why"):
                 bl.addWidget(_label(str(plan["why"]), color=C_GOLD_HI, size=15, bold=True, wrap=True))
             elif plan.get("tagline"):
-                bl.addWidget(_label(str(plan["tagline"]), color="#dbe7f5", size=12, wrap=True))
+                bl.addWidget(_label(str(plan["tagline"]), color="#E4F4F9", size=12, wrap=True))
             if not special_only and plan.get("why"):
-                bl.addWidget(_label("为什么适合你：" + str(plan["why"]), color="#c9d5e5", size=12, wrap=True))
+                bl.addWidget(_label("为什么适合你：" + str(plan["why"]), color="#CFE7EF", size=12, wrap=True))
             elif not special_only and plan.get("summary"):
-                bl.addWidget(_label(str(plan["summary"]), color="#c9d5e5", size=12, wrap=True))
+                bl.addWidget(_label(str(plan["summary"]), color="#CFE7EF", size=12, wrap=True))
 
             nxt = plan.get("next") or []
             if nxt:
@@ -2095,12 +2125,12 @@ class LivePage(QWidget):
                         nr.setSpacing(8)
                         nr.addWidget(_label(f"★ {x['name']}", color=col, size=14, bold=True))
                         nr.addWidget(_chip(RARITY_NAME.get(x.get("rarity"), ""), col, "rgba(255,255,255,0.04)"))
-                        nr.addWidget(_chip(f"特殊联动 · {x.get('combo_title') or ''}", C_AMBER, "rgba(255,190,80,0.12)"))
+                        nr.addWidget(_chip(f"特殊联动 · {x.get('combo_title') or ''}", C_AMBER, "rgba(255,195,122,0.12)"))
                         nr.addWidget(_label(pool_txt, name="dim"))
                         nr.addStretch(1)
                         bl.addLayout(nr)
                         bl.addWidget(_label(f"{x.get('combo_hype') or ''}  {x.get('combo_detail') or ''}",
-                                            color="#f0d9b4", size=12, wrap=True))
+                                            color="#C3E3EC", size=12, wrap=True))
                     else:
                         nr = QHBoxLayout()
                         nr.setSpacing(8)
@@ -2119,7 +2149,7 @@ class LivePage(QWidget):
                 ir.setSpacing(8)
                 ir.addWidget(_label("出装方向：", color=C_MUTED, size=13))
                 for it in plan["items"]:
-                    ir.addWidget(_chip(str(it), C_GOLD_HI, "rgba(230,194,122,0.08)"))
+                    ir.addWidget(_chip(str(it), C_GOLD_HI, "rgba(111,230,214,0.08)"))
                 ir.addStretch(1)
                 bl.addLayout(ir)
 
@@ -2136,7 +2166,7 @@ class LivePage(QWidget):
                 bl.addLayout(mr)
 
             if plan.get("tip"):
-                bl.addWidget(_label("要点：" + str(plan["tip"]), color="#bfe9d2", size=12, wrap=True))
+                bl.addWidget(_label("要点：" + str(plan["tip"]), color="#C3F5EE", size=12, wrap=True))
             lay.addWidget(box)
         elif augs:
             lay.addWidget(_label("已选海克斯暂无核心玩法条目；继续选择时可参考下方「本英雄可刷海克斯」。",
@@ -2175,12 +2205,12 @@ class LivePage(QWidget):
                 row.addWidget(_label(f"提升 {fmt_pct(lift)}", color=C_GREEN if lift >= 0 else C_RED,
                                      size=12, bold=True))
                 if x.get("fit") is not None:
-                    row.addWidget(_label(f"适配度 {x['fit']:.0f}", color="#c1cddd", size=12))
+                    row.addWidget(_label(f"适配度 {x['fit']:.0f}", color="#BDD6E1", size=12))
                 row.addWidget(_label(f"{int(x.get('g') or 0)} 局", name="dim"))
                 if x.get("owned"):
-                    row.addWidget(_chip("已选", C_GOLD_HI, "rgba(230,194,122,0.12)"))
+                    row.addWidget(_chip("已选", C_GOLD_HI, "rgba(111,230,214,0.12)"))
                 elif x.get("can_roll"):
-                    row.addWidget(_chip("本英雄可刷", C_GREEN, "rgba(95,224,166,0.10)"))
+                    row.addWidget(_chip("本英雄可刷", C_GREEN, "rgba(99,230,207,0.10)"))
                 elif x.get("can_roll") is None:
                     row.addWidget(_label("池子未确认", name="dim"))
                 row.addStretch(1)
@@ -2216,7 +2246,7 @@ class LivePage(QWidget):
                 if a.get("next"):
                     line += ("   →   后续：" if line else "后续：") + " → ".join(a["next"])
                 if line:
-                    bl.addWidget(_label(line, color="#c9d5e5", size=12, wrap=True))
+                    bl.addWidget(_label(line, color="#CFE7EF", size=12, wrap=True))
                 lay.addWidget(box)
         else:
             lay.addWidget(_label("暂无该英雄的流派样本（英雄详情 itemClusters 为空）。", name="muted", wrap=True))
@@ -2234,7 +2264,7 @@ class LivePage(QWidget):
         bar.setTextVisible(False)
         bar.setFixedHeight(12)
         bar.setStyleSheet(
-            "QProgressBar { background:#0f1622; border:1px solid #223046; border-radius:6px; }"
+            "QProgressBar { background:#0C1F2B; border:1px solid #1D3A4A; border-radius:6px; }"
             f"QProgressBar::chunk {{ background:{color}; border-radius:5px; }}"
         )
         row.addWidget(bar, 1)
@@ -2272,14 +2302,14 @@ class LivePage(QWidget):
         top = QHBoxLayout()
         top.setSpacing(6)
         if p.is_local:
-            top.addWidget(_chip("我", C_GOLD_HI, "rgba(230,194,122,0.14)"))
+            top.addWidget(_chip("我", C_GOLD_HI, "rgba(111,230,214,0.14)"))
         top.addWidget(_label(p.name, color=C_GOLD_HI if p.is_local else C_TEXT, size=15, bold=True))
         if p.roles:
             top.addWidget(_label("/".join(p.roles), color=C_MUTED, size=11))
         top.addWidget(_label(f"Lv.{p.level}", color=C_TEXT, size=12))
         top.addStretch(1)
         if p.is_dead:
-            top.addWidget(_chip(f"阵亡 · 复活 {max(0.0, p.respawn):.0f}s", C_RED, "rgba(255,123,110,0.14)"))
+            top.addWidget(_chip(f"阵亡 · 复活 {max(0.0, p.respawn):.0f}s", C_RED, "rgba(255,138,128,0.14)"))
         top.addWidget(_label(f"KDA {p.kda}", color=C_TEXT, size=12, bold=True))
         lay.addLayout(top)
         if p.player_name:
@@ -2292,7 +2322,7 @@ class LivePage(QWidget):
         else:
             lay.addWidget(_label("装备：无", color=C_MUTED, size=12))
         if p.spells:
-            lay.addWidget(_label("召唤师技能：" + " / ".join(p.spells), color="#b9c6d8", size=12))
+            lay.addWidget(_label("召唤师技能：" + " / ".join(p.spells), color="#B4CFDC", size=12))
         return card
 
 
@@ -2302,13 +2332,13 @@ def render_style_pixmap(store: DataStore, style: str, out_w: int = 276, out_h: i
     state = arch_mod.overlay_state(store, 223, {"archetypes": {"style": style, "max": 3}})
     helper = OverlayWindow({})
     img = QPixmap(int(Wc), int(Hc))
-    img.fill(QColor("#101a28"))
+    img.fill(QColor("#0C1E2B"))
     p = QPainter(img)
     p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
     p.setRenderHint(QPainter.RenderHint.TextAntialiasing, True)
     g = QLinearGradient(0, 0, 0, Hc)
-    g.setColorAt(0.0, QColor("#16243a"))
-    g.setColorAt(1.0, QColor("#0b1320"))
+    g.setColorAt(0.0, QColor("#123040"))
+    g.setColorAt(1.0, QColor("#0B1320"))
     p.fillRect(0, 0, int(Wc), int(Hc), g)
     if state:
         helper._paint_archetypes(p, Wc, Hc, state)
@@ -2324,6 +2354,7 @@ class SettingsPage(QWidget):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(32, 26, 32, 22)
         outer.setSpacing(14)
+        outer.addWidget(_eyebrow("SETTINGS · 设置"))
         outer.addWidget(_label("设置", name="pageTitle"))
         outer.addWidget(_label("修改后点击「保存设置」写入 config.json 并对正在运行的助手立即生效", name="pageSub"))
         scroll = QScrollArea()
@@ -2343,8 +2374,8 @@ class SettingsPage(QWidget):
         self.style_cards: dict[str, QFrame] = {}
         self._style_buttons: dict[str, QPushButton] = {}
         style_meta = [
-            ("hextech", "A · 海克斯金", "深蓝切角卡片 + 双层金线 + 菱形排名徽章"),
-            ("glass", "B · 琉璃卡", "独立玻璃卡 + 渐变描边 + 奖牌 + 数据胶囊"),
+            ("hextech", "A · 海克斯切角", "深青切角卡片 + 双层青线 + 菱形排名徽章"),
+            ("glass", "B · 极光琉璃", "独立玻璃卡 + 极光渐变描边 + 奖牌 + 数据胶囊"),
             ("hud", "C · 斜切 HUD", "无大底板斜切条 + 大号编号，最轻量"),
         ]
         for style, name, desc in style_meta:
@@ -2407,7 +2438,7 @@ class SettingsPage(QWidget):
             ("重随建议阈值", self.sp_reroll),
         ]
         for i, (txt, w) in enumerate(labels):
-            grid.addWidget(_label(txt, color="#c3cfdf", size=12), i, 0)
+            grid.addWidget(_label(txt, color="#C6DFE9", size=12), i, 0)
             grid.addWidget(w, i, 1, Qt.AlignmentFlag.AlignLeft)
         grid.setColumnStretch(2, 1)
         cl.addLayout(grid)
@@ -2644,7 +2675,9 @@ class FirstRunDialog(QDialog):
         self.setWindowTitle("开箱即用 · 首次使用引导")
         self.setModal(True)
         self.setMinimumWidth(620)
-        self.setStyleSheet(QSS + f"QDialog {{ background: {C_BG}; }}")
+        self.setStyleSheet(QSS + "QDialog { background: qlineargradient(x1:0, y1:0, x2:1, y2:1, "
+                           "stop:0 #0c2532, stop:0.55 #071722, stop:1 #0a1c30); "
+                           "border: 1px solid rgba(111,230,214,0.30); border-radius: 18px; }")
         lay = QVBoxLayout(self)
         lay.setContentsMargins(26, 22, 26, 20)
         lay.setSpacing(12)
@@ -2666,13 +2699,13 @@ class FirstRunDialog(QDialog):
             badge.setFixedSize(26, 26)
             badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
             badge.setStyleSheet(
-                f"background:#3a2c14; color:{C_GOLD_HI}; border:1px solid #7a6032; border-radius:13px;"
+                f"background:#123B44; color:{C_GOLD_HI}; border:1px solid #2B7C8A; border-radius:13px;"
                 "font-size:13px; font-weight:700;")
             row.addWidget(badge, 0, Qt.AlignmentFlag.AlignTop)
             tv = QVBoxLayout()
             tv.setSpacing(2)
             tv.addWidget(_label(title, color=C_TEXT, size=13, bold=True, wrap=True))
-            tv.addWidget(_label(desc, color="#a9b8cd", size=12, wrap=True))
+            tv.addWidget(_label(desc, color="#A3C0CF", size=12, wrap=True))
             row.addLayout(tv, 1)
             cv.addLayout(row)
         lay.addWidget(card)
@@ -2718,7 +2751,7 @@ class FirstRunDialog(QDialog):
             f"color:{C_GREEN if ok_all else (C_RED if err else C_AMBER)}; font-size:12px;")
         for c in checks:
             lvl = str(c.get("level") or "info")
-            col = {"ok": C_GREEN, "warn": C_AMBER, "error": C_RED}.get(lvl, "#7fb2ff")
+            col = {"ok": C_GREEN, "warn": C_AMBER, "error": C_RED}.get(lvl, "#7FC6FF")
             mark = {"ok": "√", "warn": "!", "error": "!"}.get(lvl, "·")
             row = QHBoxLayout()
             row.setSpacing(10)
@@ -2730,7 +2763,7 @@ class FirstRunDialog(QDialog):
             tv = QVBoxLayout()
             tv.setSpacing(1)
             tv.addWidget(_label(str(c.get("title") or ""), color=C_TEXT, size=12.5, bold=True))
-            detail = _label(str(c.get("detail") or ""), color="#a9b8cd", size=12, wrap=True)
+            detail = _label(str(c.get("detail") or ""), color="#A3C0CF", size=12, wrap=True)
             tv.addWidget(detail)
             row.addLayout(tv, 1)
             self.checks_box.addLayout(row)
@@ -2775,6 +2808,7 @@ class HomeWindow(QMainWindow):
         self.bridge = OverlayBridge()
         self.overlay = OverlayWindow(cfg)
         self.sidebar = SidebarWindow(cfg, on_persist=self._persist_sidebar)
+        self.draftwin = DraftWindow(cfg)
         self.bridge.stateChanged.connect(self._on_state, Qt.ConnectionType.QueuedConnection)
         self._checks_cache: tuple[float, list[dict]] | None = None
         self._update_result: dict | None = None
@@ -2861,6 +2895,33 @@ class HomeWindow(QMainWindow):
         else:
             self.page_home.refresh_status()
 
+    def paintEvent(self, event):  # noqa: N802
+        """极光玻璃背景：深青底 + 左上青绿与右下天蓝两团径向光晕。"""
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        r = self.rect()
+        if r.width() <= 0 or r.height() <= 0:
+            p.end()
+            return
+        base = QLinearGradient(0, 0, r.width(), r.height())
+        base.setColorAt(0.0, QColor("#081c26"))
+        base.setColorAt(0.55, QColor("#06141f"))
+        base.setColorAt(1.0, QColor("#081a2e"))
+        p.fillRect(r, base)
+        span = float(max(r.width(), r.height()))
+        for fx, fy, fr, col in (
+            (0.04, 0.02, 0.98, QColor(52, 196, 186, 92)),
+            (0.98, 1.00, 0.88, QColor(88, 132, 255, 78)),
+            (0.58, 0.45, 0.60, QColor(56, 120, 160, 20)),
+        ):
+            g = QRadialGradient(QPointF(r.width() * fx, r.height() * fy), span * fr)
+            edge = QColor(col)
+            edge.setAlpha(0)
+            g.setColorAt(0.0, col)
+            g.setColorAt(1.0, edge)
+            p.fillRect(r, g)
+        p.end()
+
     # ------------------------------------------------------------ navigation
     def goto_page(self, idx: int) -> None:
         idx = int(idx)
@@ -2923,6 +2984,10 @@ class HomeWindow(QMainWindow):
             pass
         try:
             self.sidebar.apply_state({"visible": False})
+        except Exception:
+            pass
+        try:
+            self.draftwin.apply_state(None)
         except Exception:
             pass
         self._checks_cache = None
@@ -3001,7 +3066,22 @@ class HomeWindow(QMainWindow):
         if not bool((self.cfg.get("overlay") or {}).get("enabled", True)):
             self.overlay.apply_state({"visible": False})
             self.sidebar.apply_state({"visible": False})
+            self.draftwin.apply_state(None)
             return
+        # 选人阶段：可交互推荐浮窗接管（可关闭/收起/拖动/换英雄预览）；穿透 overlay 不再重复绘制
+        draft = state.get("draft")
+        if state.get("visible") and isinstance(draft, dict) and draft.get("rows"):
+            self.overlay.apply_state({"visible": False})
+            self.sidebar.apply_state({"visible": False})
+            try:
+                self.draftwin.apply_state(state)
+            except Exception:
+                pass
+            return
+        try:
+            self.draftwin.apply_state(None)
+        except Exception:
+            pass
         self.overlay.apply_state(state)
         try:
             self.sidebar.apply_state(state)
@@ -3013,6 +3093,7 @@ class HomeWindow(QMainWindow):
         if not bool(ov.get("enabled", True)):
             self.overlay.apply_state({"visible": False})
             self.sidebar.apply_state({"visible": False})
+            self.draftwin.apply_state(None)
         else:
             self.overlay.update()
             if not bool(ov.get("sidebar", True)):

@@ -17,19 +17,19 @@ from PySide6.QtWidgets import QWidget
 from .overlay import _ui_font
 
 # 配色
-_GOLD_HI = QColor(255, 233, 184)
-_GOLD = QColor(214, 176, 102)
-_GOLD_DIM = QColor(156, 130, 84)
-_TEXT = QColor(236, 240, 247)
-_MUTED = QColor(146, 162, 184)
-_DIM = QColor(106, 122, 144)
-_GREEN = QColor(112, 236, 180)
-_AMBER = QColor(255, 192, 92)
-_RED = QColor(236, 140, 140)
+_GOLD_HI = QColor(195, 255, 247)
+_GOLD = QColor(111, 230, 214)
+_GOLD_DIM = QColor(86, 168, 172)
+_TEXT = QColor(232, 244, 249)
+_MUTED = QColor(142, 169, 185)
+_DIM = QColor(95, 123, 140)
+_GREEN = QColor(99, 230, 207)
+_AMBER = QColor(255, 195, 122)
+_RED = QColor(255, 138, 128)
 _RARITY_COL = {
-    "kPrismatic": QColor(196, 156, 255),
-    "kGold": QColor(232, 194, 122),
-    "kSilver": QColor(184, 204, 230),
+    "kPrismatic": QColor(196, 165, 255),
+    "kGold": QColor(242, 194, 124),
+    "kSilver": QColor(195, 210, 227),
 }
 
 
@@ -281,26 +281,26 @@ class SidebarWindow(QWidget):
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(QBrush(QLinearGradient(0, 0, 0, H)))
         grad = QLinearGradient(0, 0, 0, H)
-        grad.setColorAt(0.0, QColor(24, 36, 54, 244))
-        grad.setColorAt(1.0, QColor(11, 17, 27, 240))
+        grad.setColorAt(0.0, QColor(15, 40, 54, 244))
+        grad.setColorAt(1.0, QColor(7, 20, 30, 240))
         p.setBrush(QBrush(grad))
         p.drawPath(body)
         p.setBrush(Qt.BrushStyle.NoBrush)
-        p.setPen(QPen(QColor(214, 176, 102, 150), 1.1))
+        p.setPen(QPen(QColor(111, 230, 214, 150), 1.1))
         p.drawPath(body)
 
         cx = W / 2.0
         # 英雄首字圆徽
         name = str(d.get("champion") or "?")
         cy = 25.0
-        p.setPen(QPen(QColor(255, 236, 190, 180), 1.0))
+        p.setPen(QPen(QColor(195, 255, 247, 195), 1.0))
         g2 = QLinearGradient(cx - 13, cy - 13, cx + 13, cy + 13)
-        g2.setColorAt(0.0, QColor(255, 231, 170))
-        g2.setColorAt(1.0, QColor(184, 138, 64))
+        g2.setColorAt(0.0, QColor(170, 250, 240))
+        g2.setColorAt(1.0, QColor(52, 150, 164))
         p.setBrush(QBrush(g2))
         p.drawEllipse(QPointF(cx, cy), 13.0, 13.0)
         p.setFont(_ui_font(12, bold=True))
-        p.setPen(QColor(30, 21, 6))
+        p.setPen(QColor(4, 34, 43))
         p.drawText(QRectF(cx - 13, cy - 13, 26, 26), Qt.AlignmentFlag.AlignCenter, name[:1])
 
         # 竖排「流派」
@@ -311,7 +311,7 @@ class SidebarWindow(QWidget):
             p.drawText(QRectF(0, 46.0 + i * 19.0, W, 19.0), Qt.AlignmentFlag.AlignCenter, ch)
         # 底部展开箭头
         p.setFont(_ui_font(15, bold=True))
-        p.setPen(QColor(255, 220, 150) if self._hover == "toggle:None" else _GOLD)
+        p.setPen(QColor(195, 255, 247) if self._hover == "toggle:None" else _GOLD)
         p.drawText(QRectF(0, H - 32.0, W, 22.0), Qt.AlignmentFlag.AlignCenter, "‹")
         self._hits.append((QRectF(0, 0, W, H), "toggle", None))
 
@@ -321,13 +321,13 @@ class SidebarWindow(QWidget):
         body = _rrect(0.5, 0.5, W - 1.0, H - 1.0, 14.0)
         p.setPen(Qt.PenStyle.NoPen)
         grad = QLinearGradient(0, 0, 0, H)
-        grad.setColorAt(0.0, QColor(20, 30, 46, 246))
-        grad.setColorAt(0.55, QColor(13, 20, 32, 244))
-        grad.setColorAt(1.0, QColor(9, 14, 23, 242))
+        grad.setColorAt(0.0, QColor(14, 38, 52, 246))
+        grad.setColorAt(0.55, QColor(8, 24, 36, 244))
+        grad.setColorAt(1.0, QColor(6, 17, 27, 242))
         p.setBrush(QBrush(grad))
         p.drawPath(body)
         p.setBrush(Qt.BrushStyle.NoBrush)
-        p.setPen(QPen(QColor(214, 176, 102, 140), 1.1))
+        p.setPen(QPen(QColor(111, 230, 214, 140), 1.1))
         p.drawPath(body)
 
         y = 10.0
@@ -340,7 +340,7 @@ class SidebarWindow(QWidget):
         chip = QRectF(W - PAD - chip_w, y + 4.0, chip_w, chip_h)
         chip_hover = self._hover == "toggle:None"
         p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor(48, 38, 22, 230) if not chip_hover else QColor(74, 58, 32, 240))
+        p.setBrush(QColor(18, 58, 70, 230) if not chip_hover else QColor(28, 88, 100, 240))
         p.drawPath(_rrect(chip.x(), chip.y(), chip.width(), chip.height(), 7.0))
         p.setFont(_ui_font(10, bold=True))
         p.setPen(_GOLD_HI)
@@ -364,26 +364,26 @@ class SidebarWindow(QWidget):
         # ---------------- 一句话爽点
         card = QRectF(PAD, y, W - PAD * 2, 70.0)
         g = QLinearGradient(card.x(), card.y(), card.x() + card.width(), card.y() + card.height())
-        g.setColorAt(0.0, QColor(72, 52, 24, 236))
-        g.setColorAt(1.0, QColor(34, 25, 13, 228))
+        g.setColorAt(0.0, QColor(22, 80, 90, 232))
+        g.setColorAt(1.0, QColor(10, 40, 54, 224))
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(QBrush(g))
         p.drawPath(_rrect(card.x(), card.y(), card.width(), card.height(), 10.0))
-        p.setBrush(QColor(255, 206, 120))
+        p.setBrush(QColor(111, 230, 214))
         p.drawPath(_rrect(card.x() + 1.0, card.y() + 9.0, 3.5, card.height() - 18.0, 1.7))
         p.setFont(_ui_font(8.5, bold=True))
-        p.setPen(QColor(214, 176, 102))
+        p.setPen(QColor(111, 230, 214))
         p.drawText(QRectF(card.x() + 14.0, card.y() + 6.0, 120.0, 15.0),
                    Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, "★ 一句话爽点")
         f_hype = _ui_font(13.5, bold=True)
         p.setFont(f_hype)
-        p.setPen(QColor(255, 238, 198))
+        p.setPen(QColor(226, 255, 251))
         hype = str(d.get("hype") or "")
         hype_rect = QRectF(card.x() + 14.0, card.y() + 22.0, card.width() - 26.0, 22.0)
         p.drawText(hype_rect, Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
                    _elide(QFontMetrics(f_hype), hype, hype_rect.width()))
         p.setFont(_ui_font(9))
-        p.setPen(QColor(214, 182, 138))
+        p.setPen(QColor(170, 212, 222))
         sub_rect = QRectF(card.x() + 14.0, card.y() + 46.0, card.width() - 26.0, 16.0)
         p.drawText(sub_rect, Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
                    _elide(QFontMetrics(_ui_font(9)), str(d.get("hype_sub") or ""), sub_rect.width()))
@@ -394,10 +394,10 @@ class SidebarWindow(QWidget):
         if isinstance(summary, dict) and summary.get("title"):
             box = QRectF(PAD, y, W - PAD * 2, 22.0)
             p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QColor(44, 34, 18, 196))
+            p.setBrush(QColor(16, 52, 66, 200))
             p.drawPath(_rrect(box.x(), box.y(), box.width(), box.height(), 8.0))
             p.setBrush(Qt.BrushStyle.NoBrush)
-            p.setPen(QPen(QColor(214, 176, 102, 86), 1.0))
+            p.setPen(QPen(QColor(111, 230, 214, 90), 1.0))
             p.drawPath(_rrect(box.x(), box.y(), box.width(), box.height(), 8.0))
             f_lbl = _ui_font(9, bold=True)
             label = "本局高光"
@@ -421,7 +421,7 @@ class SidebarWindow(QWidget):
             fxv = box.x() + 8.0 + lw + 8.0
             fw_avail = box.width() - (8.0 + lw + 8.0) - 8.0
             p.setFont(f_val)
-            p.setPen(QColor(255, 232, 190))
+            p.setPen(QColor(220, 255, 250))
             p.drawText(QRectF(fxv, box.y(), fw_avail, box.height()),
                        Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
                        _elide(QFontMetrics(f_val), val, fw_avail))
@@ -456,14 +456,14 @@ class SidebarWindow(QWidget):
                     tr = QRectF(PAD + i * (tw + gap), y, tw, 26.0)
                     sel = i == idx
                     ah = self._hover == f"arch:{i}"
-                    p.setPen(QPen(QColor(214, 176, 102, 210 if sel else 70), 1.0))
+                    p.setPen(QPen(QColor(111, 230, 214, 210 if sel else 70), 1.0))
                     if sel:
-                        p.setBrush(QColor(72, 56, 28, 238) if not ah else QColor(90, 70, 34, 244))
+                        p.setBrush(QColor(22, 78, 90, 238) if not ah else QColor(32, 104, 116, 244))
                     else:
-                        p.setBrush(QColor(26, 38, 56, 220) if not ah else QColor(36, 52, 76, 236))
+                        p.setBrush(QColor(16, 42, 58, 220) if not ah else QColor(24, 58, 78, 236))
                     p.drawPath(_rrect(tr.x(), tr.y(), tr.width(), tr.height(), 8.0))
                     p.setFont(f_tab)
-                    p.setPen(_GOLD_HI if sel else QColor(176, 192, 214))
+                    p.setPen(_GOLD_HI if sel else QColor(176, 206, 220))
                     label = f"{a.get('rank', i + 1)} {str(a.get('name', '')).replace(' / ', '/')}"
                     p.drawText(tr.adjusted(6, 0, -6, 0), Qt.AlignmentFlag.AlignCenter,
                                _elide(fm_tab, label, tw - 12.0))
@@ -479,14 +479,14 @@ class SidebarWindow(QWidget):
                 stat_txt += f" · {arch.get('hint')}"
             stat_w = min(float(fm_st.horizontalAdvance(stat_txt)), W - PAD * 2 - 70.0)
             p.setFont(f_st)
-            p.setPen(_RED if weak else (QColor(178, 192, 212)))
+            p.setPen(_RED if weak else (QColor(178, 206, 220)))
             p.drawText(QRectF(W - PAD - stat_w - 2.0, y, stat_w + 2.0, 20.0),
                        Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight,
                        _elide(fm_st, stat_txt, stat_w))
             if len(archs) == 1:
                 f_an = _ui_font(11, bold=True)
                 p.setFont(f_an)
-                p.setPen(QColor(232, 214, 176) if not weak else _RED)
+                p.setPen(QColor(195, 255, 247) if not weak else _RED)
                 p.drawText(QRectF(PAD, y, W - PAD * 2 - stat_w - 10.0, 20.0),
                            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
                            _elide(QFontMetrics(f_an), str(arch.get("name") or ""),
@@ -498,7 +498,7 @@ class SidebarWindow(QWidget):
             f_lbl = _ui_font(9)
             limit = W - PAD
             p.setFont(f_lbl)
-            p.setPen(QColor(138, 152, 174))
+            p.setPen(QColor(122, 152, 170))
             p.drawText(QRectF(PAD, y, 30.0, 20.0), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, "核心")
             core = [str(x) for x in (arch.get("core") or []) if str(x)]
             core_view = [c for c in (arch.get("core_view") or []) if isinstance(c, dict)]
@@ -510,7 +510,7 @@ class SidebarWindow(QWidget):
             else:
                 core_txt = " + ".join(core) if core else "按常见出装"
             p.setFont(f_items)
-            p.setPen(QColor(236, 232, 222))
+            p.setPen(QColor(236, 246, 250))
             p.drawText(QRectF(PAD + 32.0, y, limit - PAD - 32.0, 20.0),
                        Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
                        _elide(fm_items, core_txt, limit - PAD - 32.0))
@@ -519,12 +519,12 @@ class SidebarWindow(QWidget):
             nxt = [str(x) for x in ((arch.get("next_view") or arch.get("next") or [])) if str(x)]
             f_next = _ui_font(10)
             p.setFont(f_lbl)
-            p.setPen(QColor(138, 152, 174))
+            p.setPen(QColor(122, 152, 170))
             nx_x = PAD + 44.0
             p.drawText(QRectF(PAD, y, 42.0, 20.0), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
                        str(arch.get("next_label") or "后续"))
             p.setFont(f_next)
-            p.setPen(QColor(172, 196, 224))
+            p.setPen(QColor(176, 212, 232))
             p.drawText(QRectF(nx_x, y, limit - nx_x, 20.0),
                        Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
                        _elide(QFontMetrics(f_next), " → ".join(nxt) if nxt else "—", limit - nx_x))
@@ -533,7 +533,7 @@ class SidebarWindow(QWidget):
             if enemy_note:
                 f_en = _ui_font(8.5)
                 p.setFont(f_en)
-                p.setPen(QColor(222, 176, 118))
+                p.setPen(QColor(255, 195, 122))
                 p.drawText(QRectF(PAD, y - 2.0, W - PAD * 2, 18.0),
                            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
                            _elide(QFontMetrics(f_en), "应对 " + enemy_note, W - PAD * 2))
@@ -558,7 +558,7 @@ class SidebarWindow(QWidget):
         if recs and advice:
             f_adv = _ui_font(8.5)
             p.setFont(f_adv)
-            p.setPen(QColor(156, 178, 206))
+            p.setPen(QColor(156, 196, 214))
             p.drawText(QRectF(PAD, y - 2.0, W - PAD * 2, 18.0),
                        Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
                        _elide(QFontMetrics(f_adv), "思路：" + advice, W - PAD * 2))
@@ -573,7 +573,7 @@ class SidebarWindow(QWidget):
         fm_aug = QFontMetrics(f_aug)
         f_small = _ui_font(9)
         for r in recs:
-            col = _RARITY_COL.get(str(r.get("rarity") or ""), QColor(190, 204, 224))
+            col = _RARITY_COL.get(str(r.get("rarity") or ""), QColor(190, 212, 226))
             cy = y + 15.0
             p.setPen(Qt.PenStyle.NoPen)
             p.setBrush(col)
@@ -596,17 +596,17 @@ class SidebarWindow(QWidget):
             name_x = PAD + 16.0
             name_w = W - PAD - rw - 12.0 - name_x - (star_w + 6.0 if star else 0.0)
             p.setFont(f_aug)
-            p.setPen(QColor(214, 220, 232) if owned else _TEXT)
+            p.setPen(QColor(215, 242, 246) if owned else _TEXT)
             p.drawText(QRectF(name_x, y, name_w, 30.0), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
                        _elide(fm_aug, str(r.get("name") or ""), name_w))
             if star and star_w > 0:
                 sx = W - PAD - rw - 10.0 - star_w
                 pill = QRectF(sx, y + 6.0, star_w, 18.0)
                 p.setPen(Qt.PenStyle.NoPen)
-                p.setBrush(QColor(120, 84, 30, 110))
+                p.setBrush(QColor(111, 230, 214, 48))
                 p.drawPath(_rrect(pill.x(), pill.y(), pill.width(), pill.height(), 6.0))
                 p.setFont(_ui_font(8.5, bold=True))
-                p.setPen(QColor(255, 204, 120))
+                p.setPen(QColor(195, 255, 247))
                 p.drawText(pill, Qt.AlignmentFlag.AlignCenter,
                            _elide(QFontMetrics(_ui_font(8.5, bold=True)), f"★{star}", star_w - 6.0))
             y += 30.0
@@ -642,9 +642,9 @@ class SidebarWindow(QWidget):
                 if special:
                     p.setPen(_AMBER)
                 elif ltxt.startswith("出装方向"):
-                    p.setPen(QColor(232, 214, 176))
+                    p.setPen(QColor(195, 255, 247))
                 else:
-                    p.setPen(QColor(190, 204, 224))
+                    p.setPen(QColor(190, 212, 226))
                 p.drawText(QRectF(PAD, y, W - PAD * 2, 20.0),
                            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
                            _elide(QFontMetrics(f_next2), ltxt, W - PAD * 2))

@@ -15,7 +15,7 @@ from .paths import fmt_pct
 DEFAULTS: dict = {
     "max": 3,               # 最多列出几个流派
     "min_group_games": 500, # 流派最低样本（不够则取样本最大的几个）
-    "style": "hextech",     # 浮窗流派面板风格：hextech（海克斯金）/ glass（琉璃卡）/ hud（斜切条）
+    "style": "hextech",     # 浮窗流派面板风格：hextech（海克斯切角）/ glass（极光琉璃）/ hud（斜切条）
 }
 STYLES = ("hextech", "glass", "hud")
 

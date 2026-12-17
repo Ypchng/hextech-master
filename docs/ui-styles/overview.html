@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>UI 风格提案 · 四款并排</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+  html, body { background: #07090e; }
+  body { margin: 0; padding: 34px 40px 42px; font-family: "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; color: #dbe2ee; width: 2360px; }
+  .head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 22px; }
+  .head h1 { margin: 0; font-size: 30px; color: #f6f2e8; letter-spacing: .03em; }
+  .head p { margin: 0; color: #8b97ad; font-size: 14px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 28px; }
+  .cell { border: 1px solid #1d2636; background: linear-gradient(180deg, rgba(16, 22, 33, .9), rgba(10, 14, 22, .95)); border-radius: 20px; padding: 20px 20px 18px; }
+  .ch { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .ch .lt { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(180deg, #f3d391, #c99a45); color: #1c1405; display: grid; place-items: center; font-family: Georgia, serif; font-weight: 800; font-size: 17px; }
+  .ch b { font-size: 20px; color: #faf5e6; letter-spacing: .04em; }
+  .ch em { font-family: Georgia, serif; font-size: 11px; letter-spacing: .18em; color: #e6c27a; font-style: normal; margin-left: 2px; }
+  .ch span.tg { margin-left: auto; color: #8b97ad; font-size: 12px; }
+  .row { display: flex; gap: 14px; align-items: flex-start; }
+  .ov-win { width: 733px; height: 499px; border-radius: 14px; overflow: hidden; flex: 0 0 733px; }
+  .ov-win > div { width: 940px; zoom: .78; }
+  .ov-draft { width: 353px; height: 499px; flex: 1 1 auto; }
+  .ov-draft .draftwrap { height: 499px; min-height: 0; }
+</style>
+</head>
+<body>
+  <div class="head">
+    <h1>UI 风格提案 · 四款并排</h1>
+    <p>每格：左 = 主界面「对局实时」，右 = 选人阶段「组合推荐」浮窗（改版：可关闭 / 收起 / 拖动 / 换英雄预览）· 示意数据</p>
+  </div>
+  <div class="grid" id="grid"></div>
+<script src="mock.js"></script>
+<script>
+(function () {
+  const { STYLES } = window.MOCK;
+  const grid = document.getElementById("grid");
+  grid.innerHTML = STYLES.map(s => `
+    <div class="cell" data-id="${s.id}">
+      <div class="ch">
+        <span class="lt">${s.letter}</span>
+        <b>${s.name}</b><em>${s.en}</em>
+        <span class="tg">${s.tags.join(" · ")}</span>
+      </div>
+      <div class="row">
+        <div class="ov-win"><div id="w-${s.id}"></div></div>
+        <div class="ov-draft" id="d-${s.id}"></div>
+      </div>
+    </div>`).join("");
+  STYLES.forEach(s => {
+    window.MOCK.render(s.id, document.getElementById("w-" + s.id), document.getElementById("d-" + s.id));
+  });
+})();
+</script>
+</body>
+</html>

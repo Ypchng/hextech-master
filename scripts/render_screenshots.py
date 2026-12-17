@@ -89,6 +89,13 @@ def main() -> int:
         p = src / name
         if p.exists():
             Image.open(p).convert("RGB").save(out / name)
+    # 4) 选人阶段可交互推荐浮窗（来自 render_draft.py）
+    for src_name, dst_name in (("draftwin_follow.png", "draft_window_follow.png"),
+                               ("draftwin_preview.png", "draft_window_preview.png"),
+                               ("draftwin_collapsed.png", "draft_window_collapsed.png")):
+        p = src / src_name
+        if p.exists():
+            Image.open(p).convert("RGB").save(out / dst_name)
     print("screenshots ->", out)
     return 0
 

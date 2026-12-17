@@ -95,6 +95,8 @@ class HelperWorker(threading.Thread):
         self._draft_state: dict | None = None
         self._draft_sig = None
         self._draft_logged_sig = None
+        self._in_select = False           # 是否处于一轮选人（ChampSelect）
+        self._select_epoch = 0            # 选人轮次编号：每次重新进入 ChampSelect +1（推荐浮窗关闭按轮次记忆）
 
     # ------------------------------------------------------------------ utils
     def stop(self) -> None:
@@ -266,6 +268,8 @@ class HelperWorker(threading.Thread):
             self._draft_state = None
             self._err("draft", exc)
             return
+        if self._draft_state is not None:
+            self._draft_state["session"] = int(self._select_epoch)
         if state.signature != self._draft_logged_sig:
             self._draft_logged_sig = state.signature
             try:
@@ -307,6 +311,9 @@ class HelperWorker(threading.Thread):
                         client = None
                         phase = None
                     if phase == "ChampSelect":
+                        if not self._in_select:
+                            self._in_select = True
+                            self._select_epoch += 1
                         sess = client.champ_select_session()
                         state = parse_select_state(sess, phase)
                         if state is None:
@@ -314,6 +321,7 @@ class HelperWorker(threading.Thread):
                         elif state.signature != self._draft_sig:
                             self._apply_select(state, sess)
                     else:
+                        self._in_select = False
                         if self._draft_state is not None or self._draft_sig is not None:
                             self._clear_select()
             except Exception as exc:
@@ -640,6 +648,7 @@ class HelperWorker(threading.Thread):
                     continue
                 self._live_fail = 0
                 # 进入对局：清掉选人阶段的推荐状态
+                self._in_select = False
                 if self._draft_state is not None or self._draft_sig is not None:
                     self._clear_select()
 

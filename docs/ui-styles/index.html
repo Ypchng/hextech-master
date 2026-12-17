@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>海克斯大乱斗助手 · UI 风格提案</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+  html { background: #07090e; }
+  body {
+    margin: 0; min-height: 100vh; color: #dbe2ee;
+    font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    background:
+      radial-gradient(900px 500px at 85% -10%, rgba(60, 90, 150, .22), transparent 65%),
+      radial-gradient(700px 420px at 0% 110%, rgba(150, 100, 50, .14), transparent 65%),
+      #07090e;
+  }
+  .page { max-width: 1480px; margin: 0 auto; padding: 30px 34px 46px; }
+  .topline { display: flex; align-items: center; gap: 10px; font-size: 12px; color: #8f9cb3; letter-spacing: .12em; }
+  .topline .gem { width: 9px; height: 9px; background: linear-gradient(135deg, #ffe9b8, #c99a45); transform: rotate(45deg); }
+  h1.title { margin: 14px 0 8px; font-size: 30px; letter-spacing: .02em; color: #f6f2e8; font-weight: 800; }
+  .lede { max-width: 880px; color: #9aa7bd; font-size: 13.5px; line-height: 1.8; margin: 0; }
+  .lede b { color: #e6c27a; font-weight: 600; }
+
+  .tabs { display: flex; flex-wrap: wrap; gap: 10px; margin: 24px 0 18px; }
+  .tab {
+    display: flex; align-items: center; gap: 10px; padding: 9px 16px 9px 11px; border-radius: 12px;
+    border: 1px solid #232c3d; background: rgba(255, 255, 255, .025); color: #b9c4d6; cursor: pointer;
+    font-family: inherit; font-size: 13.5px; transition: .15s; text-align: left;
+  }
+  .tab:hover { border-color: #3a4860; color: #eef2f9; }
+  .tab .letter {
+    width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center;
+    background: #141b28; border: 1px solid #2c3a52; font-weight: 800; font-size: 13px; color: #e6c27a;
+    font-family: Georgia, serif;
+  }
+  .tab .en { display: block; font-size: 9px; letter-spacing: .14em; color: #6f7d94; margin-top: 1px; font-family: Georgia, serif; }
+  .tab.on { background: linear-gradient(180deg, rgba(230, 194, 122, .14), rgba(230, 194, 122, .04)); border-color: rgba(230, 194, 122, .5); color: #fff3d8; }
+  .tab.on .letter { background: linear-gradient(180deg, #f3d391, #c99a45); color: #1c1405; border-color: transparent; }
+
+  .sheet { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(360px, .82fr); gap: 26px; align-items: start; }
+  @media (max-width: 1180px) { .sheet { grid-template-columns: 1fr; } }
+  .caption { display: flex; align-items: center; gap: 8px; font-size: 11px; color: #7f8da4; letter-spacing: .08em; margin: 0 0 9px 2px; }
+  .caption::before { content: ""; width: 14px; height: 1px; background: #4a5a75; }
+  .caption em { font-style: normal; color: #5f6d85; }
+
+  .side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+  .notes { border: 1px solid #1f2838; background: linear-gradient(180deg, rgba(18, 24, 36, .85), rgba(12, 16, 25, .9)); border-radius: 16px; padding: 18px 20px 16px; }
+  .notes .kick { font-family: Georgia, serif; font-style: italic; letter-spacing: .16em; font-size: 10px; color: #8b97ad; }
+  .notes .nm { display: flex; align-items: baseline; gap: 10px; margin-top: 4px; }
+  .notes .nm b { font-size: 24px; color: #faf5e6; letter-spacing: .03em; font-weight: 800; }
+  .notes .nm span { font-family: Georgia, serif; font-size: 11px; letter-spacing: .18em; color: #e6c27a; }
+  .notes .desc { color: #a7b3c7; font-size: 12.5px; line-height: 1.85; margin: 9px 0 12px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .tags span { font-size: 11px; padding: 2px 9px; border-radius: 20px; border: 1px solid rgba(230, 194, 122, .32); color: #ecd5a6; background: rgba(230, 194, 122, .07); }
+  .kv { display: grid; grid-template-columns: 62px 1fr; gap: 7px 10px; font-size: 12px; line-height: 1.75; margin-bottom: 12px; }
+  .kv dt { color: #6f7d94; letter-spacing: .05em; }
+  .kv dd { color: #c3cddd; margin: 0; }
+  .kv dd.up { color: #d4e0f1; }
+  .kv dd.down { color: #9aa7bd; }
+  .sw { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .sw i { width: 26px; height: 26px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .14); display: block; }
+  .sw code { font-family: Consolas, monospace; font-size: 10px; color: #77859c; }
+  .draftfeat { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+  .draftfeat span { font-size: 11px; padding: 2px 9px; border-radius: 7px; border: 1px solid #26334a; color: #a9b8cd; background: rgba(255, 255, 255, .025); }
+  .foot { margin-top: 26px; color: #5f6d85; font-size: 11.5px; line-height: 1.8; }
+  .foot b { color: #8b97ad; font-weight: 600; }
+  body.bare .topline, body.bare .title, body.bare .lede, body.bare .tabs, body.bare .foot { display: none; }
+  body.bare .page { padding: 18px 22px 20px; max-width: none; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="topline"><span class="gem"></span>海克斯大乱斗助手 · UI 风格提案 v1</div>
+  <h1 class="title">四种方向，同一套内容与布局</h1>
+  <p class="lede">只换视觉语言，不改信息结构：左边是主界面「对局实时」，右边是改版后的<b>选人阶段「组合推荐」浮窗</b>（新增：<b>× 关闭 / – 收起 / 标题栏拖动 / 按英雄切换预览 / 「跟随我」指示</b>）。示意数据取自真实对局截图，仅作风格比较。</p>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div class="sheet">
+    <div class="col-main">
+      <div class="caption">主界面 · 对局实时 <em>（窗口 1220×780，按比例示意）</em></div>
+      <div id="win"></div>
+    </div>
+    <aside class="side">
+      <div class="caption">选人阶段 · 组合推荐浮窗 <em>（改版示意，叠在游戏画面上）</em></div>
+      <div id="draft"></div>
+      <div class="notes" id="notes"></div>
+    </aside>
+  </div>
+
+  <p class="foot"><b>说明：</b>这是静态风格稿，用来定方向；选定后我再按该风格落到 Qt 界面上（QSS + 自绘），并同步改选人浮窗的交互（关闭 / 收起 / 拖动 / 换英雄预览）。毛玻璃、纸张纹理、切角等效果会用近似实现（纯色/渐变/预生成素材），不引入额外运行时依赖。</p>
+</div>
+<script src="mock.js"></script>
+<script>
+(function () {
+  const { STYLES } = window.MOCK;
+  const tabsEl = document.getElementById("tabs");
+  const winEl = document.getElementById("win");
+  const draftEl = document.getElementById("draft");
+  const notesEl = document.getElementById("notes");
+  const qs = new URLSearchParams(location.search);
+  let cur = STYLES.some(s => s.id === qs.get("style")) ? qs.get("style") : "a";
+  if (qs.get("bare")) document.body.classList.add("bare");
+
+  tabsEl.innerHTML = STYLES.map(s => `
+    <button class="tab${s.id === cur ? " on" : ""}" data-id="${s.id}">
+      <span class="letter">${s.letter}</span>
+      <span>${s.name}<span class="en">${s.en}</span></span>
+    </button>`).join("");
+
+  function notesHTML(s) {
+    return `
+      <div class="kick">STYLE ${s.letter} / 04</div>
+      <div class="nm"><b>${s.name}</b><span>${s.en}</span></div>
+      <p class="desc">${s.line}</p>
+      <div class="tags">${s.tags.map(t => `<span>${t}</span>`).join("")}</div>
+      <dl class="kv">
+        <dt>浮窗</dt><dd>${s.draft}</dd>
+        <dt>优点</dt><dd class="up">${s.pros}</dd>
+        <dt>代价</dt><dd class="down">${s.cons}</dd>
+      </dl>
+      <div class="sw">${s.swatch.map(c => `<i style="background:${c}" title="${c}"></i>`).join("")}<code>${s.swatch.join(" · ")}</code></div>`;
+  }
+
+  function show(id) {
+    cur = id;
+    const s = STYLES.find(x => x.id === id);
+    window.MOCK.render(id, winEl, draftEl);
+    notesEl.innerHTML = notesHTML(s);
+    tabsEl.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.id === id));
+    document.body.dataset.style = id;
+  }
+
+  tabsEl.addEventListener("click", e => {
+    const b = e.target.closest(".tab");
+    if (b) show(b.dataset.id);
+  });
+
+  show(cur);
+})();
+</script>
+</body>
+</html>

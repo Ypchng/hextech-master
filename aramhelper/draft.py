@@ -303,11 +303,14 @@ def combo_lines(c: Combo, local_id: int | None = None) -> list[str]:
     return out
 
 
-def overlay_rows(combos: list[Combo], local_id: int | None = None, cfg: dict | None = None) -> list[dict]:
+def overlay_rows(combos: list[Combo], local_id: int | None = None, cfg: dict | None = None,
+                 limit: int | None = None) -> list[dict]:
+    """组合 → 浮窗行数据（limit=None 时按配置 overlay_rows 截断；str 字段供旧绘制/日志，
+    slots/core/base_txt/est_txt/synergy_items 供可交互推荐浮窗使用）。"""
     dcfg = _cfg(cfg)
-    n = int(dcfg["overlay_rows"])
+    n = int(dcfg["overlay_rows"]) if limit is None else max(1, int(limit))
     rows: list[dict] = []
-    for c in combos[: max(1, n)]:
+    for c in combos[:n]:
         augs = " · ".join(
             f"{RARITY_CN.get(s.rarity, s.rarity)} {s.aug.name} {fmt_pct(s.lift)}" for s in c.slots
         )
@@ -316,12 +319,22 @@ def overlay_rows(combos: list[Combo], local_id: int | None = None, cfg: dict | N
         if c.synergy:
             syn = "搭配 " + "、".join(f"{s.name} {fmt_pct(s.lift)}" for s in c.synergy[:2])
         rows.append({
+            "id": c.champion_id,
             "rank": c.rank,
             "name": c.name,
             "score": f"{c.base_wr * 100:.1f}% → {c.score * 100:.1f}%",
+            "base_txt": f"{c.base_wr * 100:.1f}%",
+            "est_txt": f"{c.score * 100:.1f}%",
             "augs": augs,
             "items": items,
             "synergy": syn,
+            "slots": [
+                {"rarity": s.rarity, "rarity_cn": RARITY_CN.get(s.rarity, s.rarity),
+                 "name": s.aug.name, "lift": fmt_pct(s.lift)}
+                for s in c.slots
+            ],
+            "core": [it.name for it in c.items],
+            "synergy_items": [{"name": s.name, "lift": fmt_pct(s.lift)} for s in c.synergy[:2]],
             "is_local": bool(local_id and int(local_id) == c.champion_id),
         })
     return rows
@@ -337,12 +350,16 @@ def overlay_state(store: DataStore, state, cfg: dict | None = None) -> dict | No
     dcfg = _cfg(cfg)
     patch = store.patch or ""
     rows = overlay_rows(combos, local_id=state.local_champion_id, cfg=cfg)
+    heroes = overlay_rows(combos, local_id=state.local_champion_id, cfg=cfg, limit=len(combos))
     shown = f"，显示前 {len(rows)}" if len(rows) < len(combos) else ""
     footer = (f"粗估 = 英雄胜率 + {dcfg['ceiling_weight'] * 100:.0f}%×三档海克斯上限"
               f" + {dcfg['pair_weight'] * 100:.0f}%×队友搭配 · AramMeta {patch} · 非精确预测")
     return {
         "title": f"选人组合推荐 · 海克斯大乱斗 {patch} · 可选 {len(combos)} 个英雄{shown}",
         "rows": rows,
+        "heroes": heroes,
+        "local_id": state.local_champion_id,
+        "total": len(combos),
         "footer": footer,
     }
 

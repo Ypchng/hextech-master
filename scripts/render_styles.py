@@ -22,8 +22,8 @@ from aramhelper.data import DataStore
 from aramhelper.overlay import OverlayWindow
 
 STYLE_LABEL = {
-    "hextech": "A · 海克斯金（切角金线 + 菱形排名）",
-    "glass": "B · 琉璃卡（独立玻璃卡 + 奖牌 + 数据胶囊）",
+    "hextech": "A · 海克斯切角（切角青线 + 菱形排名）",
+    "glass": "B · 极光琉璃（独立玻璃卡 + 奖牌 + 数据胶囊）",
     "hud": "C · 斜切 HUD（无底板斜带 + 大号编号，最轻量）",
 }
 

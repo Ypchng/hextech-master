@@ -59,7 +59,7 @@ DEFAULTS: dict[str, Any] = {
     "archetypes": {
         "max": 3,               # 最多列出几个流派（按选取率排序）
         "min_group_games": 500, # 流派最低样本
-        "style": "hextech",     # 面板风格：hextech（海克斯金）/ glass（琉璃卡）/ hud（斜切条）
+        "style": "hextech",     # 面板风格：hextech（海克斯切角）/ glass（极光琉璃）/ hud（斜切条）
     },
     # 选人阶段「组合推荐」：粗估胜率 = 基础胜率 + ceiling_weight×海克斯上限 + pair_weight×队友搭配
     "draft": {
