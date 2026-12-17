@@ -47,7 +47,7 @@ ASSET_NAME = "HextechMaster.exe"
 DEFAULT_INTERVAL_HOURS = 24.0
 STATE_FILE = APP_HOME / "update_state.json"
 UPDATE_DIR = APP_HOME / "updates"
-_TIMEOUT = (2.5, 4.0)      # (连接, 读取) 秒；启动时不能拖慢界面
+_TIMEOUT = (2.5, 5.5)      # (连接, 读取) 秒；启动时后台线程检查，不能拖慢界面
 _UA = f"HextechMaster/{__version__} (+{REPO_URL})"
 
 
@@ -131,8 +131,33 @@ def _normalize_manifest(data) -> dict:
 
 
 # ------------------------------------------------------------------ fetch
+def _proxies() -> dict:
+    """系统代理：优先环境变量（HTTP(S)_PROXY），Windows 下回退读系统代理设置。
+
+    requests 默认只认环境变量；打包后的 exe 从桌面启动通常没有代理环境变量，
+    会直连 GitHub / CDN（常被重置），表现为「检查更新失败：四个源全部 error」。
+    """
+    try:
+        import urllib.request
+        raw = urllib.request.getproxies()
+    except Exception:
+        return {}
+    if not isinstance(raw, dict):
+        return {}
+    return {k: str(v) for k, v in raw.items() if k in ("http", "https") and v}
+
+
 def _http_get_json(url: str, timeout=_TIMEOUT):
-    r = requests.get(url, timeout=timeout, headers={"Accept": "application/json", "User-Agent": _UA})
+    headers = {"Accept": "application/json", "User-Agent": _UA}
+    proxies = _proxies()
+    if proxies:
+        try:
+            r = requests.get(url, timeout=timeout, headers=headers, proxies=proxies)
+            r.raise_for_status()
+            return r.json()
+        except Exception:
+            pass  # 系统代理不可用（如代理软件没开）时回退直连再试一次
+    r = requests.get(url, timeout=timeout, headers=headers)
     r.raise_for_status()
     return r.json()
 
@@ -282,7 +307,8 @@ def download_update(manifest: dict, *, dest_dir=None, progress: Callable[[int, i
     h = hashlib.sha256()
     done = 0
     try:
-        with requests.get(url, stream=True, timeout=timeout, headers={"User-Agent": _UA}) as r:
+        with requests.get(url, stream=True, timeout=timeout, headers={"User-Agent": _UA},
+                          proxies=_proxies() or None) as r:
             r.raise_for_status()
             try:
                 total = int(r.headers.get("Content-Length") or 0)

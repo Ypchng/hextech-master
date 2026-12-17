@@ -139,6 +139,63 @@ def test_fetch_manifest_api_fallback(monkeypatch):
     assert "无法获取更新信息" in str(ei.value)
 
 
+def test_http_fetch_uses_system_proxy_with_direct_fallback(monkeypatch):
+    calls: list = []
+
+    class _Resp:
+        def __init__(self, data):
+            self._data = data
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return self._data
+
+    sys_px = {"http": "http://127.0.0.1:7897", "https": "http://127.0.0.1:7897"}
+    monkeypatch.setattr(updater, "_proxies", lambda: dict(sys_px))
+
+    # 系统代理连不通（代理软件没开）→ 回退直连再试一次
+    def fake_get(url, timeout=None, headers=None, proxies=None):
+        calls.append(proxies)
+        if proxies:
+            raise requests.ConnectionError("proxy down")
+        return _Resp({"version": "1.2.1", "url": "https://github.com/x/y.exe"})
+
+    monkeypatch.setattr(updater.requests, "get", fake_get)
+    assert updater._http_get_json(updater.MANIFEST_URLS[0])["version"] == "1.2.1"
+    assert calls == [sys_px, None]
+
+    # 系统代理可用时一次成功，不直连
+    calls.clear()
+
+    def fake_get_ok(url, timeout=None, headers=None, proxies=None):
+        calls.append(proxies)
+        return _Resp({"version": "1.2.1", "url": "https://github.com/x/y.exe"})
+
+    monkeypatch.setattr(updater.requests, "get", fake_get_ok)
+    assert updater._http_get_json(updater.MANIFEST_URLS[0])["version"] == "1.2.1"
+    assert calls == [sys_px]
+
+
+def test_proxies_reads_system_settings(monkeypatch):
+    import urllib.request
+
+    monkeypatch.setattr(urllib.request, "getproxies",
+                        lambda: {"http": "http://127.0.0.1:7897", "https": "http://127.0.0.1:7897",
+                                 "ftp": "http://127.0.0.1:7897", "no": ""})
+    assert updater._proxies() == {"http": "http://127.0.0.1:7897", "https": "http://127.0.0.1:7897"}
+
+    monkeypatch.setattr(urllib.request, "getproxies", lambda: {})
+    assert updater._proxies() == {}
+
+    def boom():
+        raise OSError("registry unavailable")
+
+    monkeypatch.setattr(urllib.request, "getproxies", boom)
+    assert updater._proxies() == {}
+
+
 # ---------------------------------------------------------------- 节流 / 忽略 / 强制
 def test_check_update_throttle_ignore_and_force(monkeypatch, tmp_path):
     state_file = tmp_path / "update_state.json"
@@ -216,7 +273,7 @@ def test_download_update_verifies_sha256(monkeypatch, tmp_path):
     good_sha = hashlib.sha256(data).hexdigest()
     seen: list[tuple[str, bool]] = []
 
-    def fake_get(url, stream=False, timeout=None, headers=None):
+    def fake_get(url, stream=False, timeout=None, headers=None, proxies=None):
         seen.append((url, stream))
         return _FakeResp(data)
 
