@@ -1,9 +1,9 @@
 {
-  "version": "1.2.0",
-  "url": "https://github.com/Ypchng/hextech-master/releases/download/v1.2.0/HextechMaster.exe",
-  "sha256": "b122cfbb67499d826824be505872763a0d0cd90323b52662a12f60ae584ec78f",
-  "size": 66708870,
-  "notes": "feat: v1.2.0 抽到神卡时的高光时刻与提示音，侧边栏常驻本局高光\n\n- 新增神卡高光时刻：拿到真正超出预期的本命神卡时，卡位落章 + 标题 + 粒子 + 边缘光，分 T2 命定 / T3 封神两档，最长约 1.6 秒，不抢焦点、不挡点击\n- 新增神卡提示音：内置合成短 WAV（三音/五音上行），不依赖素材或网络；设置页可单独开关\n- 新增本局高光与联动进度：侧边栏展开后常驻显示「本局高光（封神/命定次数、本局欧气、称号）」与「联动 1/2 差哪张」\n- 判定全部来自真实数据阈值（适配度 fit / 本命收益 lift / 特殊联动 / 核心玩法成型），不造假神卡；已选被移除或新开一局时高光随之撤回\n- 设置页新增「神卡高光时刻」「神卡提示音」两个独立复选框（config.json → celebration 段，默认开启）\n- 新增 tests/test_celebrate.py 等，全量 116 项测试通过；README 增加「抽到神卡的时候：封神时刻」配图说明",
-  "published_at": "2026-12-17T15:09:25Z",
-  "html_url": "https://github.com/Ypchng/hextech-master/releases/tag/v1.2.0"
+  "version": "1.2.1",
+  "url": "https://github.com/Ypchng/hextech-master/releases/download/v1.2.1/HextechMaster.exe",
+  "sha256": "e804b59391d3f6b34e5fcfcf13d35b5c180dadd5d4adad88cedb3e5b52f80522",
+  "size": 66709087,
+  "notes": "fix: v1.2.1 检查更新与下载自动使用系统代理，修复开着代理仍提示检查更新失败\n\n- 更新器新增 _proxies()：优先读取 HTTP(S)_PROXY 环境变量，Windows 下回退读系统代理设置（IE/注册表）\n- 打包版从桌面启动没有代理环境变量，requests 又不会读 Windows 系统代理，直连 GitHub/CDN 常被重置，表现为四个更新源全部 error；现在自动走系统代理\n- 系统代理连不通时自动回退直连再试一次；下载更新同样走系统代理；清单读取超时从 4s 放宽到 5.5s\n- 新增代理读取/回退测试，全量 118 项测试通过",
+  "published_at": "2026-12-17T15:33:50Z",
+  "html_url": "https://github.com/Ypchng/hextech-master/releases/tag/v1.2.1"
 }
