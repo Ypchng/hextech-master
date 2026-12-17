@@ -1,9 +1,9 @@
 {
-  "version": "1.2.1",
-  "url": "https://github.com/Ypchng/hextech-master/releases/download/v1.2.1/HextechMaster.exe",
-  "sha256": "e804b59391d3f6b34e5fcfcf13d35b5c180dadd5d4adad88cedb3e5b52f80522",
-  "size": 66709087,
-  "notes": "fix: v1.2.1 检查更新与下载自动使用系统代理，修复开着代理仍提示检查更新失败\n\n- 更新器新增 _proxies()：优先读取 HTTP(S)_PROXY 环境变量，Windows 下回退读系统代理设置（IE/注册表）\n- 打包版从桌面启动没有代理环境变量，requests 又不会读 Windows 系统代理，直连 GitHub/CDN 常被重置，表现为四个更新源全部 error；现在自动走系统代理\n- 系统代理连不通时自动回退直连再试一次；下载更新同样走系统代理；清单读取超时从 4s 放宽到 5.5s\n- 新增代理读取/回退测试，全量 118 项测试通过",
-  "published_at": "2026-12-17T15:33:50Z",
-  "html_url": "https://github.com/Ypchng/hextech-master/releases/tag/v1.2.1"
+  "version": "1.3.0",
+  "url": "https://github.com/Ypchng/hextech-master/releases/download/v1.3.0/HextechMaster.exe",
+  "sha256": "a4c506048e99d47f71efd3716f6cf8305e5b688934706c9a54fd6763e81b4184",
+  "size": 66737159,
+  "notes": "feat: v1.3.0 极光玻璃主题重做界面与浮窗，选人推荐浮窗支持关闭/收起/拖动/换英雄预览\n\n- 极光玻璃主题：主页面五页签 + 首次引导弹窗 + 流派侧边栏 + 三选一浮窗面板 + 选人浮窗统一深青毛玻璃；主页自绘极光背景 + 页眉 eyebrow；神卡封神保留金色落章\n- 选人推荐浮窗改版为可交互独立置顶窗 DraftWindow：只拦截自身矩形不抢焦点；× 本轮不再弹（新选人轮次自动恢复）、– 收起成 #1 胶囊、标题栏拖动并限制在游戏客户区、英雄标签预览任意候选英雄三档海克斯/核心装/队友搭配、跟随我/回到我恢复自动跟随、LCU 数据变化自动跟回当前英雄\n- 选人数据 overlay_rows 增加 slots/core/base_txt/est_txt/synergy_items/id 与 overlay_state 的 heroes/local_id/total；worker 增加选人轮次 session\n- 三套流派面板皮肤统一极光配色与命名；新增 test_draftwin.py 与 scripts/render_draft.py，更新截图与 README",
+  "published_at": "2026-12-17T16:20:04Z",
+  "html_url": "https://github.com/Ypchng/hextech-master/releases/tag/v1.3.0"
 }
